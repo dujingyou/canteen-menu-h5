@@ -7,9 +7,11 @@
  * update individual dates here if official final notice shifts any day.
  */
 export const CN_HOLIDAYS_2027: Readonly<Record<string, string>> = {
-  // 元旦 (New Year's Day)
+  // 元旦：1月1日（周五）至3日（周日）放假，共3天
   "2027-01-01": "元旦",
-  // 春节 (Spring Festival - 2027-02-06 is Lunar New Year's Day)
+  "2027-01-02": "元旦",
+  "2027-01-03": "元旦",
+  // 春节：2月5日（除夕、周五）至13日（正月初八、周六）放假调休，共9天
   "2027-02-05": "除夕",
   "2027-02-06": "春节",
   "2027-02-07": "春节",
@@ -17,17 +19,23 @@ export const CN_HOLIDAYS_2027: Readonly<Record<string, string>> = {
   "2027-02-09": "春节",
   "2027-02-10": "春节",
   "2027-02-11": "春节",
-  // 清明节 (Qingming Festival)
+  "2027-02-12": "春节",
+  "2027-02-13": "春节",
+  // 清明节：4月3日（周六）至5日（周一）放假，共3天
+  "2027-04-03": "清明",
+  "2027-04-04": "清明",
   "2027-04-05": "清明",
-  // 劳动节 (Labor Day)
+  // 劳动节：5月1日（周六）至5日（周三）放假调休，共5天
   "2027-05-01": "劳动节",
   "2027-05-02": "劳动节",
   "2027-05-03": "劳动节",
-  // 端午节 (Dragon Boat Festival - 2027-06-09)
+  "2027-05-04": "劳动节",
+  "2027-05-05": "劳动节",
+  // 端午节：6月9日（周三）放假，共1天
   "2027-06-09": "端午",
-  // 中秋节 (Mid-Autumn Festival - 2027-09-15)
+  // 中秋节：9月15日（周三）放假，共1天
   "2027-09-15": "中秋",
-  // 国庆节 (National Day)
+  // 国庆节：10月1日（周五）至7日（周四）放假调休，共7天
   "2027-10-01": "国庆",
   "2027-10-02": "国庆",
   "2027-10-03": "国庆",
@@ -38,14 +46,14 @@ export const CN_HOLIDAYS_2027: Readonly<Record<string, string>> = {
 };
 
 /**
- * 2027 makeup workdays (调休补班 — weekends that are working days).
- * When a week contains one of these dates, it automatically expands to 6 days (e.g. Mon-Sat or Mon-Fri+Sun).
+ * 2027 official makeup workdays (调休补班) from the State Council notice (2026-11-05):
+ * - 1月31日（周日）、2月14日（周日）上班（春节）
+ * - 5月8日（周六）上班（劳动节）
+ * - 9月26日（周日）、10月9日（周六）上班（国庆节）
  */
 export const CN_MAKEUP_WORKDAYS_2027: Readonly<Record<string, string>> = {
-  // Common 2027 holiday makeup weekend slots (adjust if final official notice shifts)
   "2027-01-31": "补班",
-  "2027-02-13": "补班",
-  "2027-04-25": "补班",
+  "2027-02-14": "补班",
   "2027-05-08": "补班",
   "2027-09-26": "补班",
   "2027-10-09": "补班",
