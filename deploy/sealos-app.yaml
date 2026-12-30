@@ -1,0 +1,77 @@
+# Sealos 国内区（cloud.sealos.run）应用管理部署模板
+# 导入后无需配置数据库、API Key 或 ICP 备案，平台会自动分配大陆免 VPN 可访问的 HTTPS 二级域名。
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: canteen-menu-h5
+  labels:
+    app: canteen-menu-h5
+spec:
+  replicas: 1
+  serviceName: canteen-menu-h5
+  selector:
+    matchLabels:
+      app: canteen-menu-h5
+  template:
+    metadata:
+      labels:
+        app: canteen-menu-h5
+    spec:
+      containers:
+        - name: canteen-menu-h5
+          # 请替换为自己推送至阿里云/腾讯云镜像仓库或 GHCR 的镜像地址
+          image: ghcr.io/dujingyou/canteen-menu-h5:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: HOST
+              value: "0.0.0.0"
+            - name: PORT
+              value: "8080"
+            - name: DATA_DIR
+              value: "/app/data"
+            - name: APP_TIMEZONE
+              value: "Asia/Shanghai"
+            - name: ACCESS_PASSCODES
+              value: "8521,5636"
+            - name: ADMIN_PASSWORD
+              value: "6825"
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: 1000m
+              memory: 2Gi
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 15
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: canteen-menu-h5
+spec:
+  selector:
+    app: canteen-menu-h5
+  ports:
+    - port: 8080
+      targetPort: 8080
+      name: http

@@ -1,0 +1,41 @@
+# Python & virtual environments
+backend/.venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Runtime SQLite database & uploaded media
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Frontend (Node / pnpm / Vite)
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.local
+
+# E2E & Playwright artifacts
+e2e/.pytest_cache/
+e2e/test-results/
+playwright-report/
+.playwright/
+
+# Environment secrets & OS/IDE files
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

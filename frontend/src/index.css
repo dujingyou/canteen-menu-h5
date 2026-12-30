@@ -1,0 +1,250 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans CJK SC", -apple-system, BlinkMacSystemFont,
+    "Helvetica Neue", Arial, sans-serif;
+}
+
+:root,
+html[data-accent="finance"] {
+  --cf-canvas: #EEF2F7;
+  --cf-bg: #EEF2F7;
+  --cf-surface: rgba(255, 255, 255, 0.68);
+  --cf-surface-solid: #FFFFFF;
+  --cf-surface-subtle: rgba(255, 255, 255, 0.50);
+  --cf-surface-muted: rgba(226, 234, 244, 0.52);
+  --cf-border: rgba(255, 255, 255, 0.78);
+  --cf-border-strong: rgba(15, 41, 66, 0.14);
+
+  --cf-ink: #0F2942;
+  --cf-ink-secondary: #2D4660;
+  --cf-ink-muted: #56687E;
+
+  --cf-brand: #1B4F9C;
+  --cf-brand-hover: #143C78;
+  --cf-brand-soft: rgba(27, 79, 156, 0.11);
+  --cf-brand-border: rgba(27, 79, 156, 0.24);
+  --cf-brand-fg: #FFFFFF;
+
+  --cf-gold: #9A6B2F;
+  --cf-gold-soft: rgba(251, 242, 224, 0.72);
+  --cf-gold-border: rgba(200, 146, 45, 0.28);
+
+  --cf-green: #157347;
+  --cf-green-soft: rgba(226, 246, 235, 0.76);
+  --cf-green-border: rgba(21, 115, 71, 0.26);
+
+  --cf-amber: #B45309;
+  --cf-amber-soft: rgba(254, 243, 220, 0.78);
+  --cf-amber-border: rgba(180, 83, 9, 0.28);
+
+  --cf-danger: #B91C1C;
+  --cf-danger-soft: rgba(254, 236, 236, 0.78);
+  --cf-danger-border: rgba(185, 28, 28, 0.26);
+
+  --cf-radius-card: 16px;
+  --cf-radius-tile: 10px;
+  --cf-radius-btn: 12px;
+
+  /* Apple Liquid Glass optical shadow & specular rim */
+  --cf-glass-blur: blur(24px) saturate(185%);
+  --cf-glass-specular:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0.5px rgba(15, 41, 66, 0.045);
+  --cf-shadow-card:
+    0 10px 30px -14px rgba(15, 41, 66, 0.16),
+    0 2px 8px -2px rgba(15, 41, 66, 0.06),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0.5px rgba(15, 41, 66, 0.04);
+  --cf-shadow-sheet:
+    0 -14px 44px -10px rgba(15, 41, 66, 0.22),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.96);
+  --cf-shadow-seg:
+    0 3px 10px -2px rgba(15, 41, 66, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+html[data-accent="ink"] {
+  --cf-brand: #0F2942;
+  --cf-brand-hover: #091B2D;
+  --cf-brand-soft: rgba(15, 41, 66, 0.10);
+  --cf-brand-border: rgba(15, 41, 66, 0.22);
+  --cf-brand-fg: #FFFFFF;
+}
+
+/* Soft institutional ambient mesh so translucent glass refraction really shines */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--cf-canvas);
+  background-image:
+    radial-gradient(620px 420px at 8% -4%, rgba(164, 202, 248, 0.52), transparent 62%),
+    radial-gradient(560px 420px at 96% 8%, rgba(235, 214, 178, 0.42), transparent 60%),
+    radial-gradient(640px 520px at 82% 88%, rgba(173, 212, 232, 0.44), transparent 62%),
+    radial-gradient(520px 420px at 14% 78%, rgba(210, 224, 242, 0.50), transparent 64%);
+  background-attachment: fixed;
+  color: var(--cf-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-x: none;
+  overflow-x: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Core Apple Liquid Glass card */
+.cf-card {
+  background-color: rgba(255, 255, 255, 0.64);
+  backdrop-filter: var(--cf-glass-blur);
+  -webkit-backdrop-filter: var(--cf-glass-blur);
+  border: 1px solid rgba(255, 255, 255, 0.80);
+  border-radius: var(--cf-radius-card);
+  box-shadow: var(--cf-shadow-card);
+}
+
+/* Frosted glass header chrome */
+.cf-glass-bar {
+  background-color: rgba(255, 255, 255, 0.58);
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  border-color: rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 -1px 0 rgba(15, 41, 66, 0.05);
+}
+
+/* Floating Liquid-Glass pill navigation */
+.cf-glass-pill {
+  background-color: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(28px) saturate(200%);
+  -webkit-backdrop-filter: blur(28px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  border-radius: 9999px;
+  box-shadow:
+    0 14px 36px -10px rgba(15, 41, 66, 0.22),
+    0 2px 8px -2px rgba(15, 41, 66, 0.08),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0.5px rgba(15, 41, 66, 0.05);
+}
+
+/* Frosted glass backdrop for modals / sheets — strong dim + blur to suppress background clutter */
+.cf-glass-scrim {
+  background-color: rgba(15, 41, 66, 0.50);
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+}
+
+/* Frosted glass sheet / modal surface — high-opacity Apple glass for zero bleed-through */
+.cf-glass-sheet {
+  background-color: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(32px) saturate(180%);
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+  border-top: 1px solid rgba(255, 255, 255, 0.98);
+  box-shadow: var(--cf-shadow-sheet);
+}
+
+.cf-spring-press {
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 200ms ease,
+    opacity 180ms ease;
+}
+.cf-spring-press:active {
+  transform: scale(0.94);
+  filter: brightness(0.97);
+}
+
+/* Global Apple Liquid Glass tactile interaction for ALL buttons & chips */
+button:not(:disabled),
+[role="button"] {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 200ms ease,
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 200ms ease,
+    opacity 180ms ease;
+}
+
+button:not(:disabled):active,
+[role="button"]:active {
+  transform: scale(0.955);
+  filter: brightness(0.97) saturate(1.06);
+}
+
+/* Subtle specular glass glint sweep on press/hover */
+button:not(:disabled)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.36) 50%,
+    transparent 80%
+  );
+  transform: translateX(-120%);
+  pointer-events: none;
+  transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+button:not(:disabled):active::after {
+  transform: translateX(120%);
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+  button:not(:disabled):hover::after {
+    transform: translateX(120%);
+  }
+}
+
+/* Smooth glass inputs */
+input:not([type="checkbox"]):not([type="range"]):not([type="file"]),
+textarea,
+select {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition:
+    border-color 220ms ease,
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms ease;
+}
+
+input:not([type="checkbox"]):not([type="range"]):not([type="file"]):focus,
+textarea:focus,
+select:focus {
+  box-shadow: 0 0 0 3px rgba(27, 79, 156, 0.14);
+  background-color: rgba(255, 255, 255, 0.88);
+}
+
+@keyframes cf-pop-in {
+  0% { opacity: 0; transform: translateY(8px) scale(0.975); filter: blur(4px); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+.cf-pop-in {
+  animation: cf-pop-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cf-sheet-up {
+  0% { opacity: 0; transform: translateY(28px) scale(0.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.cf-sheet-up {
+  animation: cf-sheet-up 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
