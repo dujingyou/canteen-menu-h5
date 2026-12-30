@@ -132,6 +132,13 @@ def _prepare_for_ocr(img_bgr: np.ndarray) -> np.ndarray:
                 (int(round(w * scale)), int(round(h * scale))),
                 interpolation=cv2.INTER_CUBIC,
             )
+    elif max(w, h) > 1440:
+        scale = 1440.0 / float(max(w, h))
+        deskewed = cv2.resize(
+            deskewed,
+            (int(round(w * scale)), int(round(h * scale))),
+            interpolation=cv2.INTER_AREA,
+        )
     return deskewed
 
 

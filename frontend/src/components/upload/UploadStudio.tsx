@@ -11,7 +11,7 @@ import type {
   UserDTO,
   WeekKey,
 } from "../../types";
-import { MEAL_SLOT_META, MEAL_SLOT_ORDER } from "../../constants/gamification";
+import { MEAL_SLOT_META } from "../../constants/gamification";
 import { parseIsoWeekKey } from "../../utils/week";
 import { IconAlertTriangle, IconCamera, IconUpload } from "../icons";
 import { ClarityCard } from "./ClarityCard";
@@ -261,7 +261,7 @@ export function UploadStudio({
                 上传菜单照片
               </h2>
               <p className="text-[11px] tabular-nums text-[var(--cf-ink-muted)] mt-0.5">
-                目标周期：{parsedWeek.label}
+                目标：{parsedWeek.label} · {MEAL_SLOT_META[mealSlot].shortLabel}
               </p>
             </div>
             <span
@@ -277,34 +277,6 @@ export function UploadStudio({
             >
               已校对 {Math.min(currentSlotStat.count, MAX_SUBMISSIONS_PER_SLOT)}/{MAX_SUBMISSIONS_PER_SLOT} 份
             </span>
-          </div>
-
-          {/* Target Meal Slot Selector */}
-          <div className="grid grid-cols-3 p-[2px] rounded-[9px] bg-[var(--cf-surface-muted)]">
-            {MEAL_SLOT_ORDER.map((slot) => {
-              const active = mealSlot === slot;
-              const stat = slotStats?.[slot];
-              const done = stat ? stat.count >= MAX_SUBMISSIONS_PER_SLOT : false;
-              return (
-                <button
-                  key={slot}
-                  type="button"
-                  onClick={() => setMealSlot(slot)}
-                  className="h-[30px] rounded-[7px] text-[12px] cursor-pointer transition-colors"
-                  style={{
-                    backgroundColor: active
-                      ? "var(--cf-surface)"
-                      : "transparent",
-                    color: active ? "var(--cf-brand)" : "var(--cf-ink-muted)",
-                    fontWeight: active ? 600 : 500,
-                    boxShadow: active ? "var(--cf-shadow-seg)" : "none",
-                  }}
-                >
-                  {MEAL_SLOT_META[slot].shortLabel}
-                  {done ? " ✓" : ""}
-                </button>
-              );
-            })}
           </div>
 
           {/* Converged State: 5 uploads completed */}
@@ -425,20 +397,14 @@ export function UploadStudio({
                   data-testid="upload-analyzing-progress"
                   className="rounded-[12px] border border-[var(--cf-brand-border)] bg-[var(--cf-brand-soft)] p-3.5 text-center space-y-2"
                 >
-                  <div className="h-2 w-full rounded-full bg-white/90 overflow-hidden">
+                  <div className="h-1.5 w-full rounded-full bg-white/90 overflow-hidden">
                     <div
-                      className="h-full rounded-full transition-all duration-700 ease-out"
-                      style={{
-                        width: `${Math.min(92, 16 + elapsedSec * 10)}%`,
-                        backgroundColor: "var(--cf-brand)",
-                      }}
+                      className="h-full w-2/3 rounded-full animate-pulse"
+                      style={{ backgroundColor: "var(--cf-brand)" }}
                     />
                   </div>
-                  <div className="text-[12.5px] font-semibold text-[var(--cf-brand)] tabular-nums">
-                    正在后台识别菜单与评估清晰度… 已用 {elapsedSec}s
-                  </div>
-                  <div className="text-[10.5px] text-[var(--cf-ink-muted)]">
-                    可放心切换其他页面，识别完成后会提醒你
+                  <div className="text-[12.5px] font-semibold text-[var(--cf-brand)]">
+                    正在后台处理中，可放心离开或切换页面
                   </div>
                 </div>
               ) : (

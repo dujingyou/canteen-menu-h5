@@ -137,7 +137,7 @@ export default function App() {
       <TopBar
         weekLabel={weekLabel}
         selectedMeal={selectedMeal}
-        showMealBar={showMenuChrome}
+        showMealBar={showMenuChrome && styleIndex === 0}
         breakfastEmpty={breakfastEmpty}
         canGoPrev={weekMenu?.canGoPrev ?? true}
         canGoNext={weekMenu?.canGoNext ?? false}
@@ -309,12 +309,12 @@ export default function App() {
             color: uploadJob.analyzing ? "var(--cf-brand)" : "var(--cf-green)",
           }}
         >
-          <span className="truncate tabular-nums">
+          <span className="truncate">
             {uploadJob.analyzing
-              ? `正在后台识别${MEAL_SLOT_META[uploadJob.mealSlot].shortLabel}菜单… 已用 ${uploadJob.elapsedSec}s`
-              : `${MEAL_SLOT_META[uploadJob.mealSlot].shortLabel}菜单识别完成，点击确认发布`}
+              ? `正在后台处理${MEAL_SLOT_META[uploadJob.mealSlot].shortLabel}菜单，可放心切换页面`
+              : `${MEAL_SLOT_META[uploadJob.mealSlot].shortLabel}菜单已处理完成，点击查看`}
           </span>
-          <span className="underline shrink-0">查看进度</span>
+          <span className="underline shrink-0">查看</span>
         </button>
       )}
       {/* TAB 1: MENU */}
