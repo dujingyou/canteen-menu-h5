@@ -15,7 +15,7 @@ import { Toast } from "./components/layout/Toast";
 import { TopBar } from "./components/layout/TopBar";
 import { WeekdayStrip } from "./components/layout/WeekdayStrip";
 import { MEAL_SLOT_META } from "./constants/gamification";
-import { filterWorkdays } from "./constants/holidays2027";
+import { getActiveDaysForWeek } from "./constants/holidays2027";
 import { DailyCompactView } from "./components/menu/DailyCompactView";
 import { DishActionSheet } from "./components/menu/DishActionSheet";
 import { EmptySofaState } from "./components/menu/EmptySofaState";
@@ -173,7 +173,7 @@ export default function App() {
         <>
           {styleIndex === 0 ? (
             <WeekdayStrip
-              days={filterWorkdays(parsedWeek.days)}
+              days={getActiveDaysForWeek(parsedWeek.weekStartDate) as typeof parsedWeek.days}
               selectedDay={selectedDay}
               isCurrentWeek={Boolean(weekMenu?.isCurrentWeek)}
               todayDayOfWeek={weekMenu?.todayDayOfWeek ?? 1}
@@ -388,7 +388,7 @@ export default function App() {
                 <WeeklyMatrixView
                   key="matrix"
                   slotMenu={activeSlot}
-                  days={filterWorkdays(parsedWeek.days)}
+                  days={getActiveDaysForWeek(parsedWeek.weekStartDate) as typeof parsedWeek.days}
                   weekLabel={weekLabel}
                   selectedDay={selectedDay}
                   isCurrentWeek={Boolean(weekMenu?.isCurrentWeek)}
