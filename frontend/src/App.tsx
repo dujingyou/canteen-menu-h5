@@ -8,6 +8,7 @@ import { parseIsoWeekKey } from "./utils/week";
 import { IconAlertTriangle, IconCalendar } from "./components/icons";
 import { BottomNav } from "./components/layout/BottomNav";
 import { BroadcastChannelBar } from "./components/layout/BroadcastChannelBar";
+import { InlineSupportBar } from "./components/layout/InlineSupportBar";
 import { MobileShell } from "./components/layout/MobileShell";
 import { PasscodeGate, isGateUnlockedLocally } from "./components/layout/PasscodeGate";
 import { ShareSiteModal } from "./components/layout/ShareSiteModal";
@@ -93,6 +94,7 @@ export default function App() {
   const [selectedDishId, setSelectedDishId] = useState<string | null>(null);
   const [posterOpen, setPosterOpen] = useState(false);
   const [shareSiteOpen, setShareSiteOpen] = useState(false);
+  const [tipQrOpen, setTipQrOpen] = useState(false);
   const [uploadJob, setUploadJob] = useState<{
     analyzing: boolean;
     hasDraft: boolean;
@@ -171,46 +173,47 @@ export default function App() {
 
       {showMenuChrome && (
         <>
-          {styleIndex === 0 ? (
-            <WeekdayStrip
-              days={getActiveDaysForWeek(parsedWeek.weekStartDate) as typeof parsedWeek.days}
-              selectedDay={selectedDay}
-              isCurrentWeek={Boolean(weekMenu?.isCurrentWeek)}
-              todayDayOfWeek={weekMenu?.todayDayOfWeek ?? 1}
-              onSelectDay={setSelectedDay}
-            />
-          ) : (
-            <div className="px-3 py-1.5 cf-glass-bar border-b border-[var(--cf-border)]">
-              <div className="grid grid-cols-3 p-[3px] rounded-full bg-[var(--cf-surface-muted)] gap-1">
-                {[
-                  { idx: 1 as const, label: "周表总览" },
-                  { idx: 2 as const, label: "原图预览" },
-                  { idx: 3 as const, label: "热榜筛选" },
-                ].map((tab) => {
-                  const active = styleIndex === tab.idx;
-                  return (
-                    <button
-                      key={tab.idx}
-                      type="button"
-                      data-testid={`overview-tab-${tab.idx}`}
-                      onClick={() => {
-                        trackEvent("view_style_switch", { index: tab.idx });
-                        setStyleIndex(tab.idx);
-                      }}
-                      className="h-[30px] rounded-full text-[12.5px] cursor-pointer transition-colors"
-                      style={{
-                        backgroundColor: active ? "var(--cf-surface)" : "transparent",
-                        color: active ? "var(--cf-brand)" : "var(--cf-ink-muted)",
-                        fontWeight: active ? 700 : 500,
-                        boxShadow: active ? "var(--cf-shadow-seg)" : "none",
-                      }}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
+          {styleIndex !== 0 && (
+            <>
+              <div className="px-3 py-1.5 cf-glass-bar border-b border-[var(--cf-border)]">
+                <div className="grid grid-cols-3 p-[3px] rounded-full bg-[var(--cf-surface-muted)] gap-1">
+                  {[
+                    { idx: 1 as const, label: "周表总览" },
+                    { idx: 2 as const, label: "原图预览" },
+                    { idx: 3 as const, label: "热榜筛选" },
+                  ].map((tab) => {
+                    const active = styleIndex === tab.idx;
+                    return (
+                      <button
+                        key={tab.idx}
+                        type="button"
+                        data-testid={`overview-tab-${tab.idx}`}
+                        onClick={() => {
+                          trackEvent("view_style_switch", { index: tab.idx });
+                          setStyleIndex(tab.idx);
+                        }}
+                        className="h-[30px] rounded-full text-[12.5px] cursor-pointer transition-colors"
+                        style={{
+                          backgroundColor: active ? "var(--cf-surface)" : "transparent",
+                          color: active ? "var(--cf-brand)" : "var(--cf-ink-muted)",
+                          fontWeight: active ? 700 : 500,
+                          boxShadow: active ? "var(--cf-shadow-seg)" : "none",
+                        }}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+              <WeekdayStrip
+                days={getActiveDaysForWeek(parsedWeek.weekStartDate) as typeof parsedWeek.days}
+                selectedDay={selectedDay}
+                isCurrentWeek={Boolean(weekMenu?.isCurrentWeek)}
+                todayDayOfWeek={weekMenu?.todayDayOfWeek ?? 1}
+                onSelectDay={setSelectedDay}
+              />
+            </>
           )}
           <BroadcastChannelBar onToast={showToast} />
         </>
@@ -351,13 +354,18 @@ export default function App() {
               </div>
             </div>
           ) : !hasVisibleMenu || !activeSlot ? (
-            <EmptySofaState
-              mealSlot={selectedMeal}
-              weekLabel={weekLabel}
-              submissionCount={activeSlot?.submissionCount ?? 0}
-              onStartUpload={() => handleStartUploadForMeal(selectedMeal)}
-              onEnterDemo={enterDemoMode}
-            />
+            <div className="pb-16">
+              <EmptySofaState
+                mealSlot={selectedMeal}
+                weekLabel={weekLabel}
+                submissionCount={activeSlot?.submissionCount ?? 0}
+                onStartUpload={() => handleStartUploadForMeal(selectedMeal)}
+                onEnterDemo={enterDemoMode}
+              />
+              <div className="px-3 pt-1">
+                <InlineSupportBar onOpenTipQr={() => setTipQrOpen(true)} />
+              </div>
+            </div>
           ) : (
             <SwipeDeck
               activeIndex={styleIndex}
@@ -368,23 +376,27 @@ export default function App() {
               }
               onChangeIndex={setStyleIndex}
               slides={[
-                <DailyCompactView
-                  key="daily"
-                  slotMenu={activeSlot}
-                  selectedDay={selectedDay}
-                  isDemo={isDemo}
-                  onSelectDish={(dish) => setSelectedDishId(dish.id)}
-                  onToggleCrave={(dish) => void toggleCrave(dish)}
-                  onJumpToPhotoProof={() => setStyleIndex(2)}
-                  onJumpToGlareFilter={() => {
-                    setStyleIndex(3);
-                    setOnlyGlareTriggerToken((n) => n + 1);
-                  }}
-                  onSharePoster={() => {
-                    trackEvent("poster_open", { meal: selectedMeal, day: selectedDay });
-                    setPosterOpen(true);
-                  }}
-                />,
+                <div key="daily" className="pb-16">
+                  <DailyCompactView
+                    slotMenu={activeSlot}
+                    selectedDay={selectedDay}
+                    isDemo={isDemo}
+                    onSelectDish={(dish) => setSelectedDishId(dish.id)}
+                    onToggleCrave={(dish) => void toggleCrave(dish)}
+                    onJumpToPhotoProof={() => setStyleIndex(2)}
+                    onJumpToGlareFilter={() => {
+                      setStyleIndex(3);
+                      setOnlyGlareTriggerToken((n) => n + 1);
+                    }}
+                    onSharePoster={() => {
+                      trackEvent("poster_open", { meal: selectedMeal, day: selectedDay });
+                      setPosterOpen(true);
+                    }}
+                  />
+                  <div className="px-3 pt-2">
+                    <InlineSupportBar onOpenTipQr={() => setTipQrOpen(true)} />
+                  </div>
+                </div>,
                 <WeeklyMatrixView
                   key="matrix"
                   slotMenu={activeSlot}
@@ -554,6 +566,63 @@ export default function App() {
         onClose={() => setShareSiteOpen(false)}
         onToast={showToast}
       />
+
+      {tipQrOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="微信赞赏码"
+          data-testid="daily-tip-qr-modal"
+          className="cf-glass-scrim fixed inset-0 z-50 flex items-center justify-center p-5"
+          onClick={() => setTipQrOpen(false)}
+        >
+          <div
+            className="cf-pop-in cf-glass-sheet w-full max-w-[320px] rounded-[22px] border border-white/80 overflow-hidden text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 pt-4 pb-2">
+              <h3 className="text-[15px] font-bold text-[var(--cf-ink)]">
+                请我喝杯咖啡
+              </h3>
+              <p className="text-[11px] text-[var(--cf-ink-muted)] mt-0.5">
+                自愿赞赏，感谢支持持续维护
+              </p>
+            </div>
+            <div className="px-4 py-2">
+              <div className="rounded-[16px] overflow-hidden border border-[var(--cf-border-strong)] bg-white shadow-sm p-2">
+                <img
+                  src="/tip-qr.jpg"
+                  alt="微信赞赏码"
+                  draggable={false}
+                  style={{
+                    WebkitTouchCallout: "default",
+                    userSelect: "auto",
+                    WebkitUserSelect: "auto",
+                    pointerEvents: "auto",
+                  }}
+                  className="w-full h-auto block rounded-[10px]"
+                />
+              </div>
+              <p className="text-[11.5px] font-medium text-[var(--cf-ink-secondary)] mt-2.5">
+                长按上方图片 · 识别图中二维码
+              </p>
+              <p className="text-[10.5px] text-[var(--cf-ink-muted)] mt-0.5">
+                非微信内打开可截图后用微信扫一扫
+              </p>
+            </div>
+            <div className="px-4 py-3">
+              <button
+                type="button"
+                onClick={() => setTipQrOpen(false)}
+                className="w-full h-[36px] rounded-[10px] text-[12.5px] font-semibold text-white cursor-pointer"
+                style={{ backgroundColor: "var(--cf-brand)" }}
+              >
+                关闭
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Toast message={toastMsg} />
     </MobileShell>

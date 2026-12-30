@@ -323,18 +323,51 @@ class CanteenService:
         ocr_engine = get_ocr_engine()
         parsed = parse_menu_image(img_bgr, meal_slot, ocr_engine)
 
-        # Anti-vandalism check: reject irrelevant / scenery / non-menu images before counting or scoring
+        # Strict anti-vandalism & authenticity check: reject clothes/scenery/non-menu photos
         import os as _os
-        min_dishes = int(_os.environ.get("MIN_DISHES_FOR_VALID_MENU", "3"))
-        if min_dishes > 0 and (
-            len(parsed.parsed_dishes) < min_dishes
-            or (clarity.grade == "blurry" and len(parsed.parsed_dishes) < min_dishes + 2)
-        ):
-            raise ServiceError(
-                "未识别到有效的食堂菜单内容（疑似非菜单照片或过于模糊），本次不计入上传次数与积分。",
-                status_code=422,
-                code="INVALID_MENU_IMAGE",
+        import re as _re_check
+
+        min_dishes = int(_os.environ.get("MIN_DISHES_FOR_VALID_MENU", "5"))
+        if min_dishes > 0:
+            raw_texts = [
+                str(parsed.title or ""),
+                str(parsed.date_range_text or ""),
+                *[str(d.category or "") for d in parsed.parsed_dishes],
+                *[str(d.name or "") for d in parsed.parsed_dishes],
+                *[str(getattr(b, "text", "") or "") for b in (parsed.raw_boxes or [])],
+            ]
+            joined = " ".join(raw_texts)
+            total_chars = len(_re_check.sub(r"\s+", "", joined))
+
+            weekday_hits = sum(
+                1
+                for tokens in (("周一", "星期一"), ("周二", "星期二"), ("周三", "星期三"), ("周四", "星期四"), ("周五", "星期五"))
+                if any(t in joined for t in tokens)
             )
+            has_weekdays = weekday_hits >= 2
+            has_menu_title = any(
+                kw in joined for kw in ("菜单", "食谱", "餐单", "餐厅", "食堂", "自助", "晚餐", "午餐")
+            )
+            cat_hits = sum(
+                1
+                for kw in ("热菜", "凉菜", "汤粥", "主食", "小吃", "铁板", "麻辣烫", "面点")
+                if kw in joined
+            )
+            has_categories = cat_hits >= 2
+            has_date = bool(_re_check.search(r"\d{1,2}\s*月\s*\d{1,2}", joined))
+            signal_score = int(has_weekdays) + int(has_menu_title) + int(has_categories) + int(has_date)
+
+            if (
+                total_chars < 16
+                or len(parsed.parsed_dishes) < min_dishes
+                or parsed.ocr_confidence < 0.45
+                or signal_score < 2
+            ):
+                raise ServiceError(
+                    "未检测到有效的食堂菜单内容（需包含菜品文字、星期或日期等特征），本次上传已忽略，不计入次数与积分。",
+                    status_code=422,
+                    code="INVALID_MENU_IMAGE",
+                )
 
         # Reject photos whose OCR-detected date range clearly belongs to another week
         if parsed.date_range_text:
