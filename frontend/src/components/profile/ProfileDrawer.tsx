@@ -27,16 +27,9 @@ export function ProfileDrawer({
   const [savingNickname, setSavingNickname] = useState(false);
   const [savingAvatar, setSavingAvatar] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
-  const [tipQrOpen, setTipQrOpen] = useState(false);
 
-  // Community coffee +1 & anonymous feedback state
-  const [coffeeStats, setCoffeeStats] = useState({
-    totalCheers: 0,
-    supporterCount: 0,
-    myCheers: 0,
-    totalFeedbacks: 0,
-  });
-  const [cheering, setCheering] = useState(false);
+  // Anonymous feedback state
+  const [totalFeedbacks, setTotalFeedbacks] = useState(0);
   const [feedbackText, setFeedbackText] = useState("");
   const [feedbackAnon, setFeedbackAnon] = useState(true);
   const [submittingFb, setSubmittingFb] = useState(false);
@@ -50,7 +43,7 @@ export function ProfileDrawer({
   useEffect(() => {
     void apiClient
       .getSupportSummary()
-      .then((res) => setCoffeeStats(res))
+      .then((res) => setTotalFeedbacks(res.totalFeedbacks))
       .catch(() => {});
   }, []);
 
@@ -83,26 +76,6 @@ export function ProfileDrawer({
     }
   };
 
-  const handleCheerCoffee = async () => {
-    if (cheering) return;
-    setCheering(true);
-    try {
-      const res = await apiClient.cheerCoffee();
-      setCoffeeStats((prev) => ({
-        ...prev,
-        totalCheers: res.totalCheers,
-        supporterCount: res.supporterCount,
-        myCheers: res.myCheers,
-      }));
-      trackEvent("coffee_cheer", { total: res.totalCheers });
-      onToast("感谢支持，心意已收到！");
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : "操作失败，请稍后重试");
-    } finally {
-      setCheering(false);
-    }
-  };
-
   const handleSubmitFeedback = async () => {
     const content = feedbackText.trim();
     if (!content) {
@@ -112,10 +85,7 @@ export function ProfileDrawer({
     setSubmittingFb(true);
     try {
       const res = await apiClient.submitFeedback(content, feedbackAnon);
-      setCoffeeStats((prev) => ({
-        ...prev,
-        totalFeedbacks: res.totalFeedbacks,
-      }));
+      setTotalFeedbacks(res.totalFeedbacks);
       trackEvent("feedback_submit", { anon: feedbackAnon });
       setFeedbackText("");
       onToast(feedbackAnon ? "已匿名收到你的反馈，谢谢！" : "已收到你的反馈，谢谢！");
@@ -227,136 +197,14 @@ export function ProfileDrawer({
         />
       </section>
 
-      {/* Card 3: Buy Me a Coffee +1 (Spirit Counter, Zero Real Money / Zero Identity Exposure) */}
-      <section className="cf-card p-3.5" data-testid="coffee-support-card">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span
-              className="w-9 h-9 rounded-[9px] flex items-center justify-center shrink-0 border border-[var(--cf-border)]"
-              style={{
-                backgroundColor: "var(--cf-gold-soft)",
-                color: "var(--cf-gold)",
-              }}
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M17 8h1a4 4 0 1 1 0 8h-1" />
-                <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
-                <path d="M6 2v3M10 2v3M14 2v3" />
-              </svg>
-            </span>
-            <div className="min-w-0">
-              <div className="text-[13px] font-bold text-[var(--cf-ink)]">
-                觉得好用，请我喝咖啡支持运营！
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              disabled={cheering}
-              data-testid="coffee-plus-one-btn"
-              onClick={() => void handleCheerCoffee()}
-              className="h-[32px] px-2.5 rounded-[8px] text-[11.5px] font-semibold text-white cursor-pointer disabled:opacity-60 tabular-nums"
-              style={{ backgroundColor: "var(--cf-brand)" }}
-            >
-              +1
-            </button>
-            <button
-              type="button"
-              data-testid="open-tip-qr-btn"
-              onClick={() => {
-                trackEvent("tip_qr_open");
-                setTipQrOpen(true);
-              }}
-              className="h-[32px] px-2.5 rounded-[8px] text-[11.5px] font-semibold border cursor-pointer"
-              style={{
-                backgroundColor: "var(--cf-gold-soft)",
-                borderColor: "var(--cf-gold-border)",
-                color: "var(--cf-gold)",
-              }}
-            >
-              赞赏
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {tipQrOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="微信赞赏码"
-          data-testid="tip-qr-modal"
-          className="cf-glass-scrim fixed inset-0 z-50 flex items-center justify-center p-5"
-          onClick={() => setTipQrOpen(false)}
-        >
-          <div
-            className="cf-pop-in cf-glass-sheet w-full max-w-[320px] rounded-[22px] border border-white/80 overflow-hidden text-center"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-4 pt-4 pb-2">
-              <h3 className="text-[15px] font-bold text-[var(--cf-ink)]">
-                请我喝杯咖啡
-              </h3>
-              <p className="text-[11px] text-[var(--cf-ink-muted)] mt-0.5">
-                自愿赞赏，感谢支持持续维护
-              </p>
-            </div>
-            <div className="px-4 py-2">
-              <div className="rounded-[16px] overflow-hidden border border-[var(--cf-border-strong)] bg-white shadow-sm p-2">
-                <img
-                  src="/tip-qr.jpg"
-                  alt="微信赞赏码"
-                  draggable={false}
-                  style={{
-                    WebkitTouchCallout: "default",
-                    userSelect: "auto",
-                    WebkitUserSelect: "auto",
-                    pointerEvents: "auto",
-                  }}
-                  className="w-full h-auto block rounded-[10px]"
-                />
-              </div>
-              <p className="text-[11.5px] font-medium text-[var(--cf-ink-secondary)] mt-2.5">
-                长按上方图片 · 识别图中二维码
-              </p>
-              <p className="text-[10.5px] text-[var(--cf-ink-muted)] mt-0.5">
-                非微信内打开可截图后用微信扫一扫
-              </p>
-            </div>
-            <div className="px-4 py-3">
-              <button
-                type="button"
-                onClick={() => setTipQrOpen(false)}
-                className="w-full h-[36px] rounded-[10px] text-[12.5px] font-semibold text-white cursor-pointer"
-                style={{ backgroundColor: "var(--cf-brand)" }}
-              >
-                关闭
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Card 4: Anonymous Feedback & Suggestions */}
+      {/* Card 3: Anonymous Feedback & Suggestions */}
       <section className="cf-card p-3.5 space-y-2" data-testid="feedback-card">
         <div className="flex items-center justify-between">
           <h2 className="text-[13px] font-bold text-[var(--cf-ink)]">
             意见与建议
           </h2>
           <span className="text-[11px] text-[var(--cf-ink-muted)] tabular-nums">
-            {feedbackText.trim().length}/200 · 累计 {coffeeStats.totalFeedbacks} 条
+            {feedbackText.trim().length}/200 · 累计 {totalFeedbacks} 条
           </span>
         </div>
         <textarea

@@ -206,13 +206,15 @@ export default function App() {
                   })}
                 </div>
               </div>
-              <WeekdayStrip
-                days={getActiveDaysForWeek(parsedWeek.weekStartDate) as typeof parsedWeek.days}
-                selectedDay={selectedDay}
-                isCurrentWeek={Boolean(weekMenu?.isCurrentWeek)}
-                todayDayOfWeek={weekMenu?.todayDayOfWeek ?? 1}
-                onSelectDay={setSelectedDay}
-              />
+              {styleIndex !== 1 && (
+                <WeekdayStrip
+                  days={getActiveDaysForWeek(parsedWeek.weekStartDate) as typeof parsedWeek.days}
+                  selectedDay={selectedDay}
+                  isCurrentWeek={Boolean(weekMenu?.isCurrentWeek)}
+                  todayDayOfWeek={weekMenu?.todayDayOfWeek ?? 1}
+                  onSelectDay={setSelectedDay}
+                />
+              )}
             </>
           )}
           <BroadcastChannelBar onToast={showToast} />

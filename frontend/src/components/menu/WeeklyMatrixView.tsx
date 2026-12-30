@@ -55,13 +55,11 @@ export function WeeklyMatrixView({
         <div className="px-3 py-2 border-b border-[var(--cf-border)] flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="text-[12.5px] font-bold text-[var(--cf-ink)] truncate">
-              本周 6 列完整表单
+              本周全景总览（{days.length}个工作日）
             </div>
-            {slotMenu.sheetTitle && (
-              <div className="text-[10.5px] text-[var(--cf-ink-muted)] truncate">
-                {slotMenu.sheetTitle}
-              </div>
-            )}
+            <div className="text-[10.5px] text-[var(--cf-ink-muted)] truncate">
+              {slotMenu.sheetTitle ? `${slotMenu.sheetTitle} · ` : ""}左右滑动查看整周菜单
+            </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <span className="text-[11px] tabular-nums text-[var(--cf-ink-muted)]">
@@ -80,9 +78,10 @@ export function WeeklyMatrixView({
         <div
           data-testid="weekly-matrix-scroll"
           data-swipe-ignore="true"
-          className="overflow-x-auto"
+          className="overflow-x-auto overscroll-x-contain scroll-smooth"
+          style={{ WebkitOverflowScrolling: "touch" }}
         >
-          <table className="w-full min-w-[560px] border-collapse text-left">
+          <table className="w-full border-collapse text-left" style={{ minWidth: `${64 + days.length * 106}px` }}>
             <thead>
               <tr className="border-b border-[var(--cf-border)] bg-[var(--cf-surface-subtle)]">
                 <th className="sticky left-0 z-10 w-[58px] px-2 py-2 text-[11px] font-bold text-[var(--cf-ink)] bg-[var(--cf-surface-subtle)] border-r border-[var(--cf-border)]">
@@ -93,7 +92,7 @@ export function WeeklyMatrixView({
                   return (
                     <th
                       key={day.dayOfWeek}
-                      className="min-w-[98px] px-2 py-2 text-[11px] tabular-nums border-r last:border-r-0 border-[var(--cf-border)]"
+                      className="min-w-[106px] px-2 py-2 text-[11px] tabular-nums border-r last:border-r-0 border-[var(--cf-border)]"
                       style={{
                         backgroundColor: isHighlight
                           ? "var(--cf-brand-soft)"
@@ -106,6 +105,11 @@ export function WeeklyMatrixView({
                     >
                       <span>{day.shortLabel}</span>
                       <span className="ml-1 opacity-75">{day.dateStr}</span>
+                      {isHighlight && isCurrentWeek && (
+                        <span className="ml-1 px-1 py-[1px] rounded text-[9px] font-semibold bg-white/80 text-[var(--cf-brand)]">
+                          今天
+                        </span>
+                      )}
                     </th>
                   );
                 })}
@@ -116,7 +120,7 @@ export function WeeklyMatrixView({
               {categories.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={days.length + 1}
                     className="py-8 text-center text-[12px] text-[var(--cf-ink-muted)]"
                   >
                     本周暂无菜品数据
