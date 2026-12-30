@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { apiClient } from "../../api/client";
+import { apiClient, trackEvent } from "../../api/client";
 import type {
   CropBox,
   PatchUserRequest,
@@ -95,6 +95,7 @@ export function ProfileDrawer({
         supporterCount: res.supporterCount,
         myCheers: res.myCheers,
       }));
+      trackEvent("coffee_cheer", { total: res.totalCheers });
       onToast(`感谢心意！累计收到 ${res.totalCheers} 杯咖啡 +1`);
     } catch (err) {
       onToast(err instanceof Error ? err.message : "操作失败，请稍后重试");
@@ -116,6 +117,7 @@ export function ProfileDrawer({
         ...prev,
         totalFeedbacks: res.totalFeedbacks,
       }));
+      trackEvent("feedback_submit", { anon: feedbackAnon });
       setFeedbackText("");
       onToast(feedbackAnon ? "已匿名收到你的反馈，谢谢！" : "已收到你的反馈，谢谢！");
     } catch (err) {
@@ -278,7 +280,10 @@ export function ProfileDrawer({
             <button
               type="button"
               data-testid="open-tip-qr-btn"
-              onClick={() => setTipQrOpen(true)}
+              onClick={() => {
+                trackEvent("tip_qr_open");
+                setTipQrOpen(true);
+              }}
               className="h-[32px] px-2.5 rounded-[8px] text-[11.5px] font-semibold border cursor-pointer"
               style={{
                 backgroundColor: "var(--cf-gold-soft)",

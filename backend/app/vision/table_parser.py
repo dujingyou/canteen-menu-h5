@@ -31,8 +31,8 @@ _KNOWN_CATEGORIES = (
     "蔬果沙拉", "沙拉", "麻辣烫", "面点", "饮品", "小菜", "特色", "菜品",
 )
 
-# Fixed daily boilerplate items omitted from the online menu (always identical every day)
-_EXCLUDED_RECURRING_RE = re.compile(r"(蔬果沙拉|五菜的?沙拉|水果四种)")
+# Fixed daily boilerplate items omitted from the online menu (including OCR fuzzy variants)
+_EXCLUDED_RECURRING_RE = re.compile(r"(蔬.{0,2}沙拉|五菜.{0,2}沙拉|益菜沙拉|沙拉条|水果.{0,2}种)")
 
 
 def is_excluded_recurring_dish(category: str | None, name: str | None) -> bool:
@@ -40,6 +40,8 @@ def is_excluded_recurring_dish(category: str | None, name: str | None) -> bool:
     clean_name = re.sub(r"\s+", "", (name or "")).strip()
     clean_cat = re.sub(r"\s+", "", (category or "")).strip()
     if _EXCLUDED_RECURRING_RE.search(clean_name):
+        return True
+    if ("沙拉" in clean_name or "沙拉" in clean_cat or "沙道" in clean_cat) and len(clean_name) <= 6:
         return True
     if clean_cat in {"水果", "蔬果沙拉", "沙拉"} and clean_name in {
         "水果", "蔬果沙拉", "沙拉", "水果四种", "五菜沙拉", "五菜的沙拉",

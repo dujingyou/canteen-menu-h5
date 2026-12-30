@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { trackEvent } from "./api/client";
 import type { BottomTab, DishItemDTO, MealSlot, StyleViewIndex } from "./types";
 import { useProfile } from "./hooks/useProfile";
 import { useThemeAccent } from "./hooks/useThemeAccent";
@@ -52,6 +53,14 @@ export default function App() {
       }
     };
   }, []);
+
+  const trackedPageViewRef = useRef(false);
+  useEffect(() => {
+    if (gateUnlocked && !trackedPageViewRef.current) {
+      trackedPageViewRef.current = true;
+      trackEvent("page_view", { path: window.location.pathname });
+    }
+  }, [gateUnlocked]);
 
   const { accent } = useThemeAccent();
   const { user, updateProfile, uploadAvatar, syncUser } = useProfile();
@@ -128,6 +137,7 @@ export default function App() {
           navigateWeek(1);
         }}
         onSelectMeal={(slot) => {
+          trackEvent("meal_view", { meal: slot });
           setSelectedMeal(slot);
           setSelectedDishId(null);
         }}
@@ -143,7 +153,13 @@ export default function App() {
             todayDayOfWeek={weekMenu?.todayDayOfWeek ?? 1}
             onSelectDay={setSelectedDay}
           />
-          <ViewTabs activeIndex={styleIndex} onChangeIndex={setStyleIndex} />
+          <ViewTabs
+            activeIndex={styleIndex}
+            onChangeIndex={(idx) => {
+              trackEvent("view_style_switch", { index: idx });
+              setStyleIndex(idx);
+            }}
+          />
           <BroadcastChannelBar onToast={showToast} />
         </>
       )}
@@ -279,7 +295,10 @@ export default function App() {
                     setStyleIndex(3);
                     setOnlyGlareTriggerToken((n) => n + 1);
                   }}
-                  onSharePoster={() => setPosterOpen(true)}
+                  onSharePoster={() => {
+                    trackEvent("poster_open", { meal: selectedMeal, day: selectedDay });
+                    setPosterOpen(true);
+                  }}
                 />,
                 <WeeklyMatrixView
                   key="matrix"

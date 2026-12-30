@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type React from "react";
-import { apiClient, ApiClientError } from "../../api/client";
+import { apiClient, ApiClientError, trackEvent } from "../../api/client";
 import type {
   AnalyzeSubmissionResponse,
   ConfirmSubmissionRequest,
@@ -121,6 +121,7 @@ export function UploadStudio({
         weekKey,
         cropBox,
       });
+      trackEvent("upload_analyze", { meal: mealSlot, weekKey });
       setAnalysis(res);
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 409) {
@@ -142,6 +143,7 @@ export function UploadStudio({
     setErrorMsg(null);
     try {
       const res = await apiClient.confirmSubmission(analysis.draftId, payload);
+      trackEvent("upload_confirm", { meal: mealSlot, weekKey });
       setReward(res);
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 409) {

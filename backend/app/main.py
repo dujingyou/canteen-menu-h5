@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 import json
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, Query, UploadFile
+from fastapi import Body, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -564,7 +564,232 @@ def create_app() -> FastAPI:
             }
         }
 
+    # ---------- First-Party Analytics / Ops Telemetry APIs ----------
+
+    _ALLOWED_ANALYTICS_EVENTS = {
+        "page_view",
+        "gate_unlock",
+        "meal_view",
+        "view_style_switch",
+        "poster_open",
+        "poster_download",
+        "tip_qr_open",
+        "coffee_cheer",
+        "upload_analyze",
+        "upload_confirm",
+        "dish_crave",
+        "feedback_submit",
+        "broadcast_cheer",
+    }
+
+    def _ensure_analytics_table(conn) -> None:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS analytics_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                event_name TEXT NOT NULL,
+                event_day TEXT NOT NULL,
+                visitor_key TEXT NOT NULL,
+                meta_json TEXT NOT NULL DEFAULT '{}',
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+
+    def _record_analytics_event(
+        conn,
+        event_name: str,
+        visitor_key: str,
+        meta: dict | None = None,
+    ) -> None:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+
+        if event_name not in _ALLOWED_ANALYTICS_EVENTS:
+            return
+        _ensure_analytics_table(conn)
+        now_cn = datetime.now(ZoneInfo("Asia/Shanghai"))
+        safe_meta = {}
+        if isinstance(meta, dict):
+            for k, v in list(meta.items())[:8]:
+                sk = str(k)[:24]
+                if isinstance(v, (str, int, float, bool)) or v is None:
+                    safe_meta[sk] = v[:40] if isinstance(v, str) else v
+        conn.execute(
+            """
+            INSERT INTO analytics_events (event_name, event_day, visitor_key, meta_json, created_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                event_name,
+                now_cn.strftime("%Y-%m-%d"),
+                (visitor_key or "anon").strip()[:64] or "anon",
+                json.dumps(safe_meta, ensure_ascii=False),
+                now_cn.isoformat(timespec="seconds"),
+            ),
+        )
+
+    @app.post("/api/analytics/track")
+    def track_analytics_event(
+        payload: dict = Body(default_factory=dict),
+        x_user_token: str | None = Header(default=None, alias="X-User-Token"),
+    ):
+        event_name = str(payload.get("event") or "").strip()
+        if event_name not in _ALLOWED_ANALYTICS_EVENTS:
+            raise HTTPException(status_code=400, detail="无效的埋点事件")
+        meta = payload.get("meta") if isinstance(payload.get("meta"), dict) else {}
+        visitor_key = (x_user_token or "").strip() or "anon"
+        db = get_database(settings=get_settings())
+        with db.immediate_transaction() as conn:
+            _record_analytics_event(conn, event_name, visitor_key, meta)
+        return {"ok": True}
+
     # ---------- Admin Management Console APIs ----------
+
+    @app.get("/api/admin/analytics")
+    def admin_analytics(
+        days: int = 7,
+        x_admin_password: str | None = Header(default=None, alias="X-Admin-Password"),
+    ):
+        from datetime import datetime, timedelta
+        from zoneinfo import ZoneInfo
+
+        _verify_admin(x_admin_password)
+        span = max(1, min(int(days or 7), 30))
+        now_cn = datetime.now(ZoneInfo("Asia/Shanghai")).date()
+        day_keys = [(now_cn - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(span - 1, -1, -1)]
+        start_day = day_keys[0]
+        today_key = day_keys[-1]
+
+        db = get_database(settings=get_settings())
+        with db.immediate_transaction() as conn:
+            _ensure_analytics_table(conn)
+            day_rows = conn.execute(
+                """
+                SELECT
+                    event_day,
+                    SUM(CASE WHEN event_name = 'page_view' THEN 1 ELSE 0 END) AS pv,
+                    COUNT(DISTINCT CASE WHEN event_name = 'page_view' THEN visitor_key END) AS uv,
+                    SUM(CASE WHEN event_name IN ('poster_open', 'poster_download') THEN 1 ELSE 0 END) AS shares,
+                    SUM(CASE WHEN event_name = 'tip_qr_open' THEN 1 ELSE 0 END) AS tip_clicks
+                FROM analytics_events
+                WHERE event_day >= ?
+                GROUP BY event_day
+                """,
+                (start_day,),
+            ).fetchall()
+            day_map = {str(r["event_day"]): dict(r) for r in day_rows}
+
+            total_rows = conn.execute(
+                """
+                SELECT event_name, COUNT(*) AS cnt
+                FROM analytics_events
+                GROUP BY event_name
+                """
+            ).fetchall()
+            totals_map = {str(r["event_name"]): int(r["cnt"]) for r in total_rows}
+
+            uv_row = conn.execute(
+                "SELECT COUNT(DISTINCT visitor_key) AS cnt FROM analytics_events WHERE event_name = 'page_view'"
+            ).fetchone()
+            total_uv = int(uv_row["cnt"]) if uv_row else 0
+
+            gate_rows = conn.execute(
+                """
+                SELECT meta_json FROM analytics_events WHERE event_name = 'gate_unlock'
+                """
+            ).fetchall()
+            gate_8521 = 0
+            gate_5636 = 0
+            for gr in gate_rows:
+                try:
+                    m = json.loads(gr["meta_json"] or "{}")
+                    if str(m.get("code")) == "8521":
+                        gate_8521 += 1
+                    elif str(m.get("code")) == "5636":
+                        gate_5636 += 1
+                except Exception:
+                    pass
+
+            meal_rows = conn.execute(
+                """
+                SELECT meta_json FROM analytics_events WHERE event_name = 'meal_view'
+                """
+            ).fetchall()
+            meal_views = {"breakfast": 0, "lunch": 0, "dinner": 0}
+            for mr in meal_rows:
+                try:
+                    m = json.loads(mr["meta_json"] or "{}")
+                    slot = str(m.get("meal") or "")
+                    if slot in meal_views:
+                        meal_views[slot] += 1
+                except Exception:
+                    pass
+
+            coffee_row = conn.execute(
+                "SELECT COALESCE(SUM(count), 0) AS total FROM coffee_cheers"
+            ).fetchone()
+            feedback_row = conn.execute("SELECT COUNT(*) AS cnt FROM feedback_items").fetchone()
+            upload_row = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM photo_submissions WHERE status = 'confirmed'"
+            ).fetchone()
+
+        series = []
+        sum_pv = 0
+        sum_uv = 0
+        for dk in day_keys:
+            r = day_map.get(dk, {})
+            pv = int(r.get("pv") or 0)
+            uv = int(r.get("uv") or 0)
+            sum_pv += pv
+            sum_uv += uv
+            series.append(
+                {
+                    "day": dk,
+                    "label": dk[5:],
+                    "pv": pv,
+                    "uv": uv,
+                    "shares": int(r.get("shares") or 0),
+                    "tipClicks": int(r.get("tip_clicks") or 0),
+                }
+            )
+        today_item = series[-1] if series else {"pv": 0, "uv": 0, "shares": 0, "tipClicks": 0}
+
+        return {
+            "spanDays": span,
+            "todayKey": today_key,
+            "today": {
+                "pv": today_item["pv"],
+                "uv": today_item["uv"],
+                "shares": today_item["shares"],
+                "tipClicks": today_item["tipClicks"],
+            },
+            "avgDailyPv": round(sum_pv / span, 1),
+            "avgDailyUv": round(sum_uv / span, 1),
+            "days": series,
+            "totals": {
+                "pv": totals_map.get("page_view", 0),
+                "uv": total_uv,
+                "gate8521": gate_8521,
+                "gate5636": gate_5636,
+                "posterOpen": totals_map.get("poster_open", 0),
+                "posterDownload": totals_map.get("poster_download", 0),
+                "tipQrOpen": totals_map.get("tip_qr_open", 0),
+                "coffeeCheers": int(coffee_row["total"]) if coffee_row else 0,
+                "uploadAnalyze": totals_map.get("upload_analyze", 0),
+                "uploadConfirm": max(
+                    totals_map.get("upload_confirm", 0),
+                    int(upload_row["cnt"]) if upload_row else 0,
+                ),
+                "dishCrave": totals_map.get("dish_crave", 0),
+                "feedbackSubmit": max(
+                    totals_map.get("feedback_submit", 0),
+                    int(feedback_row["cnt"]) if feedback_row else 0,
+                ),
+                "broadcastCheer": totals_map.get("broadcast_cheer", 0),
+            },
+            "mealViews": meal_views,
+        }
 
     @app.get("/api/admin/overview")
     def admin_overview(
@@ -726,7 +951,10 @@ def create_app() -> FastAPI:
     # ---------- Internal Access Passcode Gate ----------
 
     @app.post("/api/gate/verify")
-    def verify_gate(payload: dict):
+    def verify_gate(
+        payload: dict,
+        x_user_token: str | None = Header(default=None, alias="X-User-Token"),
+    ):
         import hmac
         import os
 
@@ -743,6 +971,17 @@ def create_app() -> FastAPI:
                 status_code=403,
                 content={"ok": False, "detail": "暗号不太对哦，再想想工位固话的前 4 位？"},
             )
+        try:
+            db = get_database(settings=get_settings())
+            with db.immediate_transaction() as conn:
+                _record_analytics_event(
+                    conn,
+                    "gate_unlock",
+                    (x_user_token or "").strip() or "anon",
+                    {"code": provided},
+                )
+        except Exception:
+            pass
         return {"ok": True}
 
     # ---------- Safe /uploads Static Serving ----------

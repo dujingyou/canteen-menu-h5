@@ -24,6 +24,38 @@ interface AdminOverview {
   feedbacks: Array<{ id: string; nickname: string; content: string; createdAt: string }>;
 }
 
+interface AdminAnalytics {
+  spanDays: number;
+  todayKey: string;
+  today: { pv: number; uv: number; shares: number; tipClicks: number };
+  avgDailyPv: number;
+  avgDailyUv: number;
+  days: Array<{
+    day: string;
+    label: string;
+    pv: number;
+    uv: number;
+    shares: number;
+    tipClicks: number;
+  }>;
+  totals: {
+    pv: number;
+    uv: number;
+    gate8521: number;
+    gate5636: number;
+    posterOpen: number;
+    posterDownload: number;
+    tipQrOpen: number;
+    coffeeCheers: number;
+    uploadAnalyze: number;
+    uploadConfirm: number;
+    dishCrave: number;
+    feedbackSubmit: number;
+    broadcastCheer: number;
+  };
+  mealViews: { breakfast: number; lunch: number; dinner: number };
+}
+
 interface AdminConsoleProps {
   open: boolean;
   onClose: () => void;
@@ -33,19 +65,35 @@ interface AdminConsoleProps {
 export function AdminConsole({ open, onClose, onToast }: AdminConsoleProps) {
   const [password, setPassword] = useState("");
   const [authedPassword, setAuthedPassword] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"analytics" | "manage">("analytics");
+  const [analyticsDays, setAnalyticsDays] = useState<7 | 30>(7);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
+  const [analytics, setAnalytics] = useState<AdminAnalytics | null>(null);
   const [draft, setDraft] = useState<AdminChannel | null>(null);
   const [newPreset, setNewPreset] = useState("");
 
-  const loadOverview = useCallback(async (pw: string) => {
+  const loadAnalytics = useCallback(async (pw: string, days: 7 | 30) => {
+    try {
+      const stats = await apiClient.adminAnalytics(pw, days);
+      setAnalytics(stats);
+    } catch {
+      // keep existing overview visible even if stats refresh fails
+    }
+  }, []);
+
+  const loadOverview = useCallback(async (pw: string, days: 7 | 30 = 7) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiClient.adminOverview(pw);
+      const [res, stats] = await Promise.all([
+        apiClient.adminOverview(pw),
+        apiClient.adminAnalytics(pw, days),
+      ]);
       setOverview(res);
+      setAnalytics(stats);
       setDraft(res.channel);
       setAuthedPassword(pw);
     } catch (err) {
@@ -157,17 +205,17 @@ export function AdminConsole({ open, onClose, onToast }: AdminConsoleProps) {
         <div className="px-4 py-3 bg-[var(--cf-surface)] border-b border-[var(--cf-border)] flex items-center justify-between">
           <div>
             <h2 className="text-[14px] font-bold text-[var(--cf-ink)]">
-              节日布置与后台管理
+              运营看板与管理后台
             </h2>
             <p className="text-[10.5px] text-[var(--cf-ink-muted)]">
-              管控定时频道、预设祝福白名单、接龙记录与匿名反馈
+              访问量 · 分享 · 赞赏埋点 · 节日布置 · 反馈
             </p>
           </div>
           <button
             type="button"
             aria-label="关闭管理后台"
             onClick={onClose}
-            className="h-7 px-2.5 rounded-[7px] border border-[var(--cf-border)] text-[11.5px] text-[var(--cf-ink-muted)] cursor-pointer bg-[var(--cf-surface)]"
+            className="h-7 px-2.5 rounded-full border border-[var(--cf-border)] text-[11.5px] text-[var(--cf-ink-muted)] cursor-pointer bg-[var(--cf-surface)]"
           >
             关闭
           </button>
@@ -186,10 +234,10 @@ export function AdminConsole({ open, onClose, onToast }: AdminConsoleProps) {
                 onChange={(e) => setPassword(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && password.trim()) {
-                    void loadOverview(password.trim());
+                    void loadOverview(password.trim(), analyticsDays);
                   }
                 }}
-                placeholder="输入管理口令（默认同公司暗号）"
+                placeholder="请输入管理员口令"
                 className="w-full h-[36px] px-3 rounded-[8px] border border-[var(--cf-border)] bg-[var(--cf-surface-subtle)] text-[13px] outline-none focus:border-[var(--cf-brand)]"
               />
               {error && (
@@ -201,8 +249,8 @@ export function AdminConsole({ open, onClose, onToast }: AdminConsoleProps) {
                 type="button"
                 disabled={loading || !password.trim()}
                 data-testid="admin-login-btn"
-                onClick={() => void loadOverview(password.trim())}
-                className="w-full h-[36px] rounded-[8px] text-[12.5px] font-semibold text-white cursor-pointer disabled:opacity-50"
+                onClick={() => void loadOverview(password.trim(), analyticsDays)}
+                className="w-full h-[36px] rounded-full text-[12.5px] font-semibold text-white cursor-pointer disabled:opacity-50"
                 style={{ backgroundColor: "var(--cf-brand)" }}
               >
                 {loading ? "验证中…" : "登录管理后台"}
@@ -210,6 +258,261 @@ export function AdminConsole({ open, onClose, onToast }: AdminConsoleProps) {
             </div>
           ) : (
             <>
+              {/* Top 2-Tab Switcher */}
+              <div className="grid grid-cols-2 p-[2px] rounded-full bg-[var(--cf-surface-muted)]">
+                <button
+                  type="button"
+                  data-testid="admin-tab-analytics"
+                  onClick={() => setActiveTab("analytics")}
+                  className="h-[30px] rounded-full text-[12px] cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: activeTab === "analytics" ? "var(--cf-surface)" : "transparent",
+                    color: activeTab === "analytics" ? "var(--cf-brand)" : "var(--cf-ink-muted)",
+                    fontWeight: activeTab === "analytics" ? 700 : 500,
+                    boxShadow: activeTab === "analytics" ? "var(--cf-shadow-seg)" : "none",
+                  }}
+                >
+                  运营看板
+                </button>
+                <button
+                  type="button"
+                  data-testid="admin-tab-manage"
+                  onClick={() => setActiveTab("manage")}
+                  className="h-[30px] rounded-full text-[12px] cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: activeTab === "manage" ? "var(--cf-surface)" : "transparent",
+                    color: activeTab === "manage" ? "var(--cf-brand)" : "var(--cf-ink-muted)",
+                    fontWeight: activeTab === "manage" ? 700 : 500,
+                    boxShadow: activeTab === "manage" ? "var(--cf-shadow-seg)" : "none",
+                  }}
+                >
+                  节日与反馈
+                </button>
+              </div>
+
+              {activeTab === "analytics" && analytics && (() => {
+                const maxPv = Math.max(1, ...analytics.days.map((d) => d.pv));
+                const totalMeals = Math.max(
+                  1,
+                  analytics.mealViews.breakfast + analytics.mealViews.lunch + analytics.mealViews.dinner
+                );
+                const totalGates = Math.max(
+                  1,
+                  analytics.totals.gate8521 + analytics.totals.gate5636
+                );
+                const shareTotal = analytics.totals.posterOpen + analytics.totals.posterDownload;
+                return (
+                  <div className="space-y-2.5" data-testid="admin-analytics-panel">
+                    {/* Period switcher */}
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] text-[var(--cf-ink-muted)] tabular-nums">
+                        更新至 {analytics.todayKey}（北京时间）
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {([7, 30] as const).map((d) => (
+                          <button
+                            key={d}
+                            type="button"
+                            onClick={() => {
+                              setAnalyticsDays(d);
+                              void loadAnalytics(authedPassword, d);
+                            }}
+                            className="h-[24px] px-2.5 rounded-full text-[11px] cursor-pointer"
+                            style={{
+                              backgroundColor: analyticsDays === d ? "var(--cf-brand-soft)" : "transparent",
+                              color: analyticsDays === d ? "var(--cf-brand)" : "var(--cf-ink-muted)",
+                              fontWeight: analyticsDays === d ? 600 : 500,
+                            }}
+                          >
+                            近{d}天
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => void loadAnalytics(authedPassword, analyticsDays)}
+                          className="h-[24px] px-2 rounded-full text-[11px] text-[var(--cf-brand)] cursor-pointer"
+                        >
+                          刷新
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* 4 Core KPIs */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="cf-card p-3">
+                        <div className="text-[10.5px] text-[var(--cf-ink-muted)]">今日访问 (PV)</div>
+                        <div className="mt-1 flex items-baseline gap-1.5">
+                          <AnimatedNumber value={analytics.today.pv} className="text-[20px] font-bold text-[var(--cf-brand)]" />
+                          <span className="text-[10.5px] text-[var(--cf-ink-muted)] tabular-nums">
+                            {analytics.today.uv} 人
+                          </span>
+                        </div>
+                      </div>
+                      <div className="cf-card p-3">
+                        <div className="text-[10.5px] text-[var(--cf-ink-muted)]">近{analytics.spanDays}天日均访问</div>
+                        <div className="mt-1 flex items-baseline gap-1.5">
+                          <span className="text-[20px] font-bold tabular-nums text-[var(--cf-ink)]">
+                            {analytics.avgDailyPv}
+                          </span>
+                          <span className="text-[10.5px] text-[var(--cf-ink-muted)] tabular-nums">
+                            日均 {analytics.avgDailyUv} 人
+                          </span>
+                        </div>
+                      </div>
+                      <div className="cf-card p-3">
+                        <div className="text-[10.5px] text-[var(--cf-ink-muted)]">累计分享海报</div>
+                        <div className="mt-1 flex items-baseline gap-1.5">
+                          <AnimatedNumber value={shareTotal} className="text-[20px] font-bold text-[var(--cf-green)]" />
+                          <span className="text-[10.5px] text-[var(--cf-ink-muted)] tabular-nums">
+                            保存 {analytics.totals.posterDownload}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="cf-card p-3">
+                        <div className="text-[10.5px] text-[var(--cf-ink-muted)]">赞赏码点击</div>
+                        <div className="mt-1 flex items-baseline gap-1.5">
+                          <AnimatedNumber value={analytics.totals.tipQrOpen} className="text-[20px] font-bold text-[var(--cf-gold)]" />
+                          <span className="text-[10.5px] text-[var(--cf-ink-muted)] tabular-nums">
+                            咖啡 +{analytics.totals.coffeeCheers}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Pure SVG Daily PV Bar Chart */}
+                    <section className="cf-card p-3 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-[12px] font-bold text-[var(--cf-ink)]">每日访问趋势 (PV)</h3>
+                        <span className="text-[10.5px] text-[var(--cf-ink-muted)] tabular-nums">
+                          累计 {analytics.totals.pv} PV · {analytics.totals.uv} UV
+                        </span>
+                      </div>
+                      <div className="w-full h-[106px] flex items-end gap-1 pt-2">
+                        {analytics.days.slice(-14).map((item) => {
+                          const pct = Math.max(item.pv > 0 ? 12 : 4, Math.round((item.pv / maxPv) * 100));
+                          return (
+                            <div key={item.day} className="flex-1 flex flex-col items-center gap-1 min-w-0">
+                              <span className="text-[9.5px] tabular-nums text-[var(--cf-ink-muted)] h-[12px] leading-[12px]">
+                                {item.pv > 0 ? item.pv : ""}
+                              </span>
+                              <div className="w-full h-[64px] flex items-end">
+                                <div
+                                  className="w-full rounded-t-[5px] transition-all"
+                                  style={{
+                                    height: `${pct}%`,
+                                    backgroundColor: item.pv > 0 ? "var(--cf-brand)" : "rgba(148,163,184,0.22)",
+                                  }}
+                                  title={`${item.day}: ${item.pv} PV / ${item.uv} UV`}
+                                />
+                              </div>
+                              <span className="text-[9px] tabular-nums text-[var(--cf-ink-muted)] truncate">
+                                {item.label.slice(3)}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </section>
+
+                    {/* Gate Passcode Split & Meal Popularity */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <section className="cf-card p-3 space-y-2">
+                        <h3 className="text-[11.5px] font-bold text-[var(--cf-ink)]">口令解锁分布</h3>
+                        <div className="space-y-1.5 text-[11px] tabular-nums">
+                          <div>
+                            <div className="flex justify-between mb-0.5">
+                              <span>8521</span>
+                              <span className="font-semibold">{analytics.totals.gate8521}</span>
+                            </div>
+                            <div className="h-1.5 rounded-full bg-[var(--cf-surface-muted)] overflow-hidden">
+                              <div
+                                className="h-full rounded-full"
+                                style={{
+                                  width: `${Math.round((analytics.totals.gate8521 / totalGates) * 100)}%`,
+                                  backgroundColor: "var(--cf-brand)",
+                                }}
+                              />
+                            </div>
+                          </div>
+                          <div>
+                            <div className="flex justify-between mb-0.5">
+                              <span>5636</span>
+                              <span className="font-semibold">{analytics.totals.gate5636}</span>
+                            </div>
+                            <div className="h-1.5 rounded-full bg-[var(--cf-surface-muted)] overflow-hidden">
+                              <div
+                                className="h-full rounded-full"
+                                style={{
+                                  width: `${Math.round((analytics.totals.gate5636 / totalGates) * 100)}%`,
+                                  backgroundColor: "var(--cf-green)",
+                                }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </section>
+
+                      <section className="cf-card p-3 space-y-1.5">
+                        <h3 className="text-[11.5px] font-bold text-[var(--cf-ink)]">餐次查看热度</h3>
+                        {[
+                          { label: "早餐", val: analytics.mealViews.breakfast },
+                          { label: "午餐", val: analytics.mealViews.lunch },
+                          { label: "晚餐", val: analytics.mealViews.dinner },
+                        ].map((m) => (
+                          <div key={m.label} className="text-[10.5px] tabular-nums">
+                            <div className="flex justify-between">
+                              <span className="text-[var(--cf-ink-secondary)]">{m.label}</span>
+                              <span className="font-semibold">{m.val}</span>
+                            </div>
+                            <div className="h-1 rounded-full bg-[var(--cf-surface-muted)] overflow-hidden mt-0.5">
+                              <div
+                                className="h-full rounded-full"
+                                style={{
+                                  width: `${Math.round((m.val / totalMeals) * 100)}%`,
+                                  backgroundColor: "var(--cf-brand)",
+                                }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </section>
+                    </div>
+
+                    {/* All Tracked Events Grid */}
+                    <section className="cf-card p-3 space-y-2">
+                      <h3 className="text-[12px] font-bold text-[var(--cf-ink)]">全站埋点明细（累计）</h3>
+                      <div className="grid grid-cols-3 gap-1.5 text-center">
+                        {[
+                          { label: "海报打开", val: analytics.totals.posterOpen },
+                          { label: "海报保存", val: analytics.totals.posterDownload },
+                          { label: "赞赏点击", val: analytics.totals.tipQrOpen },
+                          { label: "咖啡 +1", val: analytics.totals.coffeeCheers },
+                          { label: "上传识别", val: analytics.totals.uploadAnalyze },
+                          { label: "成功发布", val: analytics.totals.uploadConfirm },
+                          { label: "建议反馈", val: analytics.totals.feedbackSubmit },
+                          { label: "节日祝福", val: analytics.totals.broadcastCheer },
+                          { label: "独立访客", val: analytics.totals.uv },
+                        ].map((cell) => (
+                          <div
+                            key={cell.label}
+                            className="rounded-[8px] py-2 px-1 bg-[var(--cf-surface-subtle)]"
+                          >
+                            <div className="text-[14px] font-bold tabular-nums text-[var(--cf-ink)]">
+                              {cell.val}
+                            </div>
+                            <div className="text-[10px] text-[var(--cf-ink-muted)] mt-0.5">
+                              {cell.label}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  </div>
+                );
+              })()}
+
+              {activeTab === "manage" && (
+                <>
               {/* KPI strip with animated counters */}
               <div className="grid grid-cols-2 gap-2">
                 <div className="cf-card p-3">
@@ -444,6 +747,8 @@ export function AdminConsole({ open, onClose, onToast }: AdminConsoleProps) {
                   </div>
                 )}
               </section>
+                </>
+              )}
             </>
           )}
         </div>

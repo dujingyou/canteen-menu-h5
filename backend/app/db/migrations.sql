@@ -246,4 +246,18 @@ CREATE TABLE IF NOT EXISTS broadcast_greetings (
 CREATE INDEX IF NOT EXISTS idx_broadcast_greetings_channel_created
     ON broadcast_greetings (channel_id, created_at DESC);
 
+-- 15. analytics_events (privacy-friendly first-party telemetry for ops dashboard)
+CREATE TABLE IF NOT EXISTS analytics_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_name TEXT NOT NULL,
+    event_day TEXT NOT NULL,
+    visitor_key TEXT NOT NULL,
+    meta_json TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL
+);
 
+CREATE INDEX IF NOT EXISTS idx_analytics_day_event
+    ON analytics_events (event_day, event_name);
+
+CREATE INDEX IF NOT EXISTS idx_analytics_event_name
+    ON analytics_events (event_name);

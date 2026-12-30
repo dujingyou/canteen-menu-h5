@@ -585,4 +585,83 @@ export const apiClient = {
       headers: { "X-Admin-Password": password },
     });
   },
+
+  async adminAnalytics(
+    password: string,
+    days = 7
+  ): Promise<{
+    spanDays: number;
+    todayKey: string;
+    today: { pv: number; uv: number; shares: number; tipClicks: number };
+    avgDailyPv: number;
+    avgDailyUv: number;
+    days: Array<{
+      day: string;
+      label: string;
+      pv: number;
+      uv: number;
+      shares: number;
+      tipClicks: number;
+    }>;
+    totals: {
+      pv: number;
+      uv: number;
+      gate8521: number;
+      gate5636: number;
+      posterOpen: number;
+      posterDownload: number;
+      tipQrOpen: number;
+      coffeeCheers: number;
+      uploadAnalyze: number;
+      uploadConfirm: number;
+      dishCrave: number;
+      feedbackSubmit: number;
+      broadcastCheer: number;
+    };
+    mealViews: { breakfast: number; lunch: number; dinner: number };
+  }> {
+    return requestJson(`/api/admin/analytics?days=${encodeURIComponent(String(days))}`, {
+      method: "GET",
+      headers: { "X-Admin-Password": password },
+    });
+  },
 };
+
+export type AnalyticsEventName =
+  | "page_view"
+  | "gate_unlock"
+  | "meal_view"
+  | "view_style_switch"
+  | "poster_open"
+  | "poster_download"
+  | "tip_qr_open"
+  | "coffee_cheer"
+  | "upload_analyze"
+  | "upload_confirm"
+  | "dish_crave"
+  | "feedback_submit"
+  | "broadcast_cheer";
+
+export function trackEvent(
+  event: AnalyticsEventName,
+  meta?: Record<string, string | number | boolean | null>
+): void {
+  try {
+    if (typeof window === "undefined" || typeof fetch !== "function") return;
+    const token = ensureUserToken();
+    void fetch("/api/analytics/track", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-User-Token": token,
+      },
+      body: JSON.stringify({ event, meta: meta ?? {} }),
+      keepalive: true,
+    }).catch(() => {
+      // Telemetry is best-effort and must never interrupt user actions
+    });
+  } catch {
+    // ignore
+  }
+}
+

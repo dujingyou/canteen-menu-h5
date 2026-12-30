@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { trackEvent } from "../../api/client";
 import type {
   DayOfWeek,
   DishItemDTO,
@@ -138,6 +139,7 @@ export function PosterModal({
               href={dataUrl}
               download={downloadFilename}
               data-testid="poster-download-btn"
+              onClick={() => trackEvent("poster_download", { weekKey, dayOfWeek, meal: slotMenu.mealSlot })}
               className="h-[36px] px-4 rounded-full text-[12px] font-semibold text-white inline-flex items-center gap-1.5 shadow-[0_6px_16px_-4px_rgba(29,78,216,0.38)] shrink-0"
               style={{ backgroundColor: "var(--cf-brand)" }}
             >
