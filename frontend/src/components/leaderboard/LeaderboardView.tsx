@@ -1,23 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiClient, ApiClientError } from "../../api/client";
-import { POINT_RULES } from "../../constants/gamification";
 import { resolveLeaderboardUser } from "../../types";
 import type {
-  BadgeDTO,
   LeaderboardResponse,
   LeaderboardScope,
   UserDTO,
   WeekKey,
 } from "../../types";
 import { UserAvatar } from "../profile/UserAvatar";
-import { ActivityFeed } from "./ActivityFeed";
-import { BadgeWall } from "./BadgeWall";
-import { Podium } from "./Podium";
 
 interface LeaderboardViewProps {
   weekKey: WeekKey;
   currentUser: UserDTO | null;
 }
+
+const ORDER_LABELS = ["第 1 位 · 首发", "第 2 位 · 校对", "第 3 位 · 校对", "第 4 位 · 补充", "第 5 位 · 补充"];
 
 export function LeaderboardView({
   weekKey,
@@ -39,7 +36,7 @@ export function LeaderboardView({
       setData(res);
     } catch (err) {
       setError(
-        err instanceof ApiClientError ? err.message : "排行榜加载失败，请稍后重试"
+        err instanceof ApiClientError ? err.message : "榜单加载失败，请稍后重试"
       );
     } finally {
       setLoading(false);
@@ -50,75 +47,60 @@ export function LeaderboardView({
     void loadBoard();
   }, [loadBoard]);
 
-  const unlockedBadges: BadgeDTO[] =
-    data?.myRank?.entry?.badges ?? currentUser?.badges ?? [];
+  const topEntries = (data?.entries ?? []).slice(0, 5);
+  const latestActivities = (data?.recentActivities ?? []).slice(0, 5);
 
   return (
     <div data-testid="leaderboard-view" className="px-3 py-2.5 space-y-2.5">
-      {/* Scope Switcher + Summary */}
+      {/* Compact Scope Switcher */}
       <div className="flex items-center justify-between gap-2">
-        <div className="inline-flex p-[2px] rounded-[8px] border border-[var(--cf-border)] bg-[var(--cf-surface)]">
+        <div className="inline-flex p-[3px] rounded-full bg-[var(--cf-surface-muted)]">
           <button
             type="button"
             data-testid="board-scope-week"
             onClick={() => setScope("week")}
-            className="h-[28px] px-3 rounded-[6px] text-[12px] cursor-pointer transition-colors"
+            className="h-[28px] px-3.5 rounded-full text-[12px] cursor-pointer transition-colors"
             style={{
-              backgroundColor:
-                scope === "week" ? "var(--cf-brand)" : "transparent",
-              color: scope === "week" ? "#FFFFFF" : "var(--cf-ink-muted)",
-              fontWeight: scope === "week" ? 600 : 500,
+              backgroundColor: scope === "week" ? "var(--cf-surface)" : "transparent",
+              color: scope === "week" ? "var(--cf-brand)" : "var(--cf-ink-muted)",
+              fontWeight: scope === "week" ? 700 : 500,
+              boxShadow: scope === "week" ? "var(--cf-shadow-seg)" : "none",
             }}
           >
-            本周贡献
+            本周
           </button>
           <button
             type="button"
             data-testid="board-scope-all"
             onClick={() => setScope("all")}
-            className="h-[28px] px-3 rounded-[6px] text-[12px] cursor-pointer transition-colors"
+            className="h-[28px] px-3.5 rounded-full text-[12px] cursor-pointer transition-colors"
             style={{
-              backgroundColor:
-                scope === "all" ? "var(--cf-brand)" : "transparent",
-              color: scope === "all" ? "#FFFFFF" : "var(--cf-ink-muted)",
-              fontWeight: scope === "all" ? 600 : 500,
+              backgroundColor: scope === "all" ? "var(--cf-surface)" : "transparent",
+              color: scope === "all" ? "var(--cf-brand)" : "var(--cf-ink-muted)",
+              fontWeight: scope === "all" ? 700 : 500,
+              boxShadow: scope === "all" ? "var(--cf-shadow-seg)" : "none",
             }}
           >
-            历史总榜
+            总榜
           </button>
         </div>
 
         <span className="text-[11px] tabular-nums text-[var(--cf-ink-muted)]">
-          {data ? `${data.entries.length} 位同事上榜` : "加载中…"}
+          {data ? `${data.entries.length} 人参与` : "加载中…"}
         </span>
       </div>
 
-      {/* Sticky My Rank Bar */}
+      {/* Compact My Rank Pill */}
       {data?.myRank && (
         <div
           data-testid="leaderboard-my-rank"
-          className="rounded-[9px] border px-3 py-2 flex items-center justify-between gap-2 text-[12px]"
-          style={{
-            backgroundColor: "var(--cf-brand-soft)",
-            borderColor: "var(--cf-brand-border)",
-          }}
+          className="cf-card px-3 py-2 flex items-center justify-between text-[12px]"
         >
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="font-bold tabular-nums text-[var(--cf-brand)]">
-              {data.myRank.rank != null
-                ? `我的排名 #${data.myRank.rank}`
-                : "暂未上榜"}
-            </span>
-            <span className="text-[var(--cf-ink-secondary)] tabular-nums">
-              {data.myRank.points} 分
-            </span>
-          </div>
-          <span className="text-[11px] tabular-nums font-semibold text-[var(--cf-brand)] shrink-0">
-            {data.myRank.pointsToNextRank > 0
-              ? `距上一名差 ${data.myRank.pointsToNextRank} 分`
-              : data.myRank.rank === 1
-                ? "当前位居榜首"
-                : "上传即可登榜"}
+          <span className="font-semibold text-[var(--cf-ink)]">
+            {data.myRank.rank != null ? `我 · 第 ${data.myRank.rank} 名` : "我 · 暂未上榜"}
+          </span>
+          <span className="text-[11.5px] tabular-nums font-bold text-[var(--cf-brand)]">
+            {data.myRank.points} 分
           </span>
         </div>
       )}
@@ -129,7 +111,7 @@ export function LeaderboardView({
           <button
             type="button"
             onClick={() => void loadBoard()}
-            className="h-[32px] px-3 rounded-[7px] text-[12px] font-semibold text-white cursor-pointer"
+            className="h-[32px] px-4 rounded-full text-[12px] font-semibold text-white cursor-pointer"
             style={{ backgroundColor: "var(--cf-brand)" }}
           >
             重新加载
@@ -137,116 +119,111 @@ export function LeaderboardView({
         </div>
       ) : loading && !data ? (
         <div className="cf-card p-6 text-center text-[12px] text-[var(--cf-ink-muted)]">
-          正在加载贡献榜单…
+          正在加载榜单…
         </div>
       ) : (
         <>
-          <Podium entries={data?.entries ?? []} />
+          {/* Compact Top Contributors (Fits inside 1 screen) */}
+          <section className="cf-card overflow-hidden">
+            <div className="px-3 py-2 border-b border-[var(--cf-border)] flex items-center justify-between">
+              <h2 className="text-[12.5px] font-bold text-[var(--cf-ink)]">
+                {scope === "week" ? "本周上传贡献" : "历史贡献榜"}
+              </h2>
+              <span className="text-[10.5px] text-[var(--cf-ink-muted)]">
+                首发 + 校对
+              </span>
+            </div>
 
-          {/* Ranked List */}
-          {data && data.entries.length > 0 && (
-            <section className="cf-card divide-y divide-[var(--cf-border)] overflow-hidden">
-              {data.entries.map((entry) => {
-                const u = resolveLeaderboardUser(entry);
-                const isMe = entry.isCurrentUser || u.id === currentUser?.id;
-                return (
-                  <div
-                    key={u.id}
-                    className="px-3 py-2.5 flex items-center justify-between gap-2"
-                    style={{
-                      backgroundColor: isMe
-                        ? "var(--cf-brand-soft)"
-                        : "var(--cf-surface)",
-                    }}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        className="w-6 text-center text-[12px] font-bold tabular-nums shrink-0"
-                        style={{
-                          color:
-                            entry.rank <= 3
-                              ? "var(--cf-brand)"
-                              : "var(--cf-ink-muted)",
-                        }}
-                      >
-                        {entry.rank}
-                      </span>
-                      <UserAvatar
-                        avatarType={u.avatarType}
-                        avatarValue={u.avatarValue}
-                        nickname={u.nickname}
-                        size={30}
-                      />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[12.5px] font-semibold text-[var(--cf-ink)] truncate">
-                            {u.nickname}
-                          </span>
-                          {isMe && (
-                            <span
-                              className="px-1.5 py-0.2 rounded-[4px] text-[10px] font-semibold text-white shrink-0"
-                              style={{ backgroundColor: "var(--cf-brand)" }}
-                            >
-                              我
+            {topEntries.length === 0 ? (
+              <div className="py-7 text-center text-[12px] text-[var(--cf-ink-muted)]">
+                暂无上传记录，快来抢占本周第 1 位
+              </div>
+            ) : (
+              <div className="divide-y divide-[var(--cf-border)]">
+                {topEntries.map((entry, idx) => {
+                  const u = resolveLeaderboardUser(entry);
+                  const isMe = entry.isCurrentUser || u.id === currentUser?.id;
+                  const roleTag = ORDER_LABELS[idx] ?? `第 ${entry.rank} 位`;
+                  return (
+                    <div
+                      key={u.id}
+                      className="px-3 py-2.5 flex items-center justify-between gap-2"
+                      style={{
+                        backgroundColor: isMe ? "var(--cf-brand-soft)" : "transparent",
+                      }}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className="w-5 text-center text-[13px] font-bold tabular-nums shrink-0"
+                          style={{
+                            color: idx < 3 ? "var(--cf-brand)" : "var(--cf-ink-muted)",
+                          }}
+                        >
+                          {entry.rank}
+                        </span>
+                        <UserAvatar
+                          avatarType={u.avatarType}
+                          avatarValue={u.avatarValue}
+                          nickname={u.nickname}
+                          size={30}
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[12.5px] font-semibold text-[var(--cf-ink)] truncate">
+                              {u.nickname}
                             </span>
-                          )}
-                        </div>
-                        <div className="text-[10.5px] tabular-nums text-[var(--cf-ink-muted)]">
-                          上传 {entry.uploadsCount} · 补盲 {entry.glareFillsCount} ·
-                          校对 {entry.correctionsCount}
+                            {isMe && (
+                              <span
+                                className="px-1.5 rounded-full text-[9.5px] font-semibold text-white shrink-0"
+                                style={{ backgroundColor: "var(--cf-brand)" }}
+                              >
+                                我
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[10.5px] text-[var(--cf-ink-muted)] truncate">
+                            {scope === "week" ? roleTag : `累计上传 ${entry.uploadsCount} 次`}
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="text-right shrink-0">
-                      <div className="text-[14px] font-bold tabular-nums text-[var(--cf-brand)]">
-                        {entry.points}
-                      </div>
-                      <div className="text-[10px] text-[var(--cf-ink-muted)]">
-                        贡献分
-                      </div>
+                      <span className="text-[13px] font-bold tabular-nums text-[var(--cf-brand)] shrink-0">
+                        {entry.points} 分
+                      </span>
                     </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* Compact Recent Upload Timeline (Max 5 lines) */}
+          {latestActivities.length > 0 && (
+            <section className="cf-card p-3 space-y-1.5">
+              <h3 className="text-[12px] font-bold text-[var(--cf-ink)]">
+                最近动态
+              </h3>
+              <div className="space-y-1">
+                {latestActivities.map((act, i) => (
+                  <div
+                    key={act.id ?? i}
+                    className="flex items-center justify-between gap-2 text-[11.5px] text-[var(--cf-ink-secondary)]"
+                  >
+                    <span className="truncate">
+                      <strong className="text-[var(--cf-ink)] font-semibold">
+                        {act.user.nickname}
+                      </strong>{" "}
+                      {act.summary || "参与了上传校对"}
+                    </span>
                   </div>
-                );
-              })}
+                ))}
+              </div>
             </section>
           )}
 
-          <BadgeWall unlockedBadges={unlockedBadges} />
-
-          <ActivityFeed activities={data?.recentActivities ?? []} />
-
-          {/* Non-Deductible Points Rules Reference */}
-          <section className="cf-card p-3 space-y-2">
-            <div className="flex items-center justify-between">
-              <h3 className="text-[12.5px] font-bold text-[var(--cf-ink)]">
-                阶梯贡献积分规则
-              </h3>
-              <span className="text-[10.5px] text-[var(--cf-green)] font-semibold">
-                只增不减 · 防刷校验
-              </span>
-            </div>
-            <div className="grid grid-cols-1 gap-1.5 text-[11.5px]">
-              {POINT_RULES.map((rule) => (
-                <div
-                  key={rule.reasonCode}
-                  className="px-2.5 py-1.5 rounded-[7px] border border-[var(--cf-border)] bg-[var(--cf-surface-subtle)] flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <span className="font-semibold text-[var(--cf-ink)]">
-                      {rule.label}
-                    </span>
-                    <span className="ml-1.5 text-[10.5px] text-[var(--cf-ink-muted)]">
-                      {rule.note}
-                    </span>
-                  </div>
-                  <span className="font-bold tabular-nums text-[var(--cf-brand)] shrink-0">
-                    {rule.points}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
+          <p className="text-center text-[10.5px] text-[var(--cf-ink-muted)] pt-0.5">
+            满 3 份自动核对发布 · 满 5 份停止上传
+          </p>
         </>
       )}
     </div>
