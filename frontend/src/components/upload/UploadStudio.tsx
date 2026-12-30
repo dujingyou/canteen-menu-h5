@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type React from "react";
 import { apiClient, ApiClientError, trackEvent } from "../../api/client";
 import type {
@@ -30,6 +30,13 @@ interface UploadStudioProps {
   initialMealSlot: MealSlot;
   existingSlotDishes?: DishItemDTO[];
   slotStats?: Record<MealSlot, { count: number; clarityScore: number | null }>;
+  isActive?: boolean;
+  onStatusChange?: (status: {
+    analyzing: boolean;
+    hasDraft: boolean;
+    mealSlot: MealSlot;
+    elapsedSec: number;
+  }) => void;
   onCompleted: (params: {
     weekKey: WeekKey;
     mealSlot: MealSlot;
@@ -44,6 +51,8 @@ export function UploadStudio({
   initialMealSlot,
   existingSlotDishes = [],
   slotStats,
+  isActive = true,
+  onStatusChange,
   onCompleted,
   onViewExistingCanonical,
   onToast,
@@ -53,6 +62,7 @@ export function UploadStudio({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [cropBox, setCropBox] = useState<CropBox>(CROP_PRESETS.full);
   const [analyzing, setAnalyzing] = useState(false);
+  const [elapsedSec, setElapsedSec] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [analysis, setAnalysis] = useState<AnalyzeSubmissionResponse | null>(
     null
@@ -63,10 +73,34 @@ export function UploadStudio({
     message: string;
     existingSubmissionId?: string;
   } | null>(null);
+  const isActiveRef = useRef(isActive);
+  isActiveRef.current = isActive;
 
   useEffect(() => {
-    setMealSlot(initialMealSlot);
-  }, [initialMealSlot]);
+    if (!analyzing && !analysis) {
+      setMealSlot(initialMealSlot);
+    }
+  }, [initialMealSlot, analyzing, analysis]);
+
+  useEffect(() => {
+    if (!analyzing) {
+      setElapsedSec(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setElapsedSec((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [analyzing]);
+
+  useEffect(() => {
+    onStatusChange?.({
+      analyzing,
+      hasDraft: Boolean(analysis && !reward),
+      mealSlot,
+      elapsedSec,
+    });
+  }, [analyzing, analysis, reward, mealSlot, elapsedSec, onStatusChange]);
 
   useEffect(() => {
     return () => {
@@ -123,6 +157,9 @@ export function UploadStudio({
       });
       trackEvent("upload_analyze", { meal: mealSlot, weekKey });
       setAnalysis(res);
+      if (!isActiveRef.current) {
+        onToast(`${MEAL_SLOT_META[mealSlot].shortLabel}菜单识别完成，点击「共享上传」确认发布`);
+      }
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 409) {
         setDuplicateConflict({
@@ -364,15 +401,24 @@ export function UploadStudio({
               )}
 
               {analyzing ? (
-                <div className="rounded-[10px] border border-[var(--cf-brand-border)] bg-[var(--cf-brand-soft)] p-3 text-center space-y-1.5">
-                  <div className="h-1.5 w-full rounded-full bg-white overflow-hidden">
+                <div
+                  data-testid="upload-analyzing-progress"
+                  className="rounded-[12px] border border-[var(--cf-brand-border)] bg-[var(--cf-brand-soft)] p-3.5 text-center space-y-2"
+                >
+                  <div className="h-2 w-full rounded-full bg-white/90 overflow-hidden">
                     <div
-                      className="h-full w-2/3 rounded-full animate-pulse"
-                      style={{ backgroundColor: "var(--cf-brand)" }}
+                      className="h-full rounded-full transition-all duration-700 ease-out"
+                      style={{
+                        width: `${Math.min(92, 16 + elapsedSec * 10)}%`,
+                        backgroundColor: "var(--cf-brand)",
+                      }}
                     />
                   </div>
-                  <div className="text-[12px] font-semibold text-[var(--cf-brand)]">
-                    正在自动识别菜单与评估清晰度…
+                  <div className="text-[12.5px] font-semibold text-[var(--cf-brand)] tabular-nums">
+                    正在后台识别菜单与评估清晰度… 已用 {elapsedSec}s
+                  </div>
+                  <div className="text-[10.5px] text-[var(--cf-ink-muted)]">
+                    可放心切换其他页面，识别完成后会提醒你
                   </div>
                 </div>
               ) : (

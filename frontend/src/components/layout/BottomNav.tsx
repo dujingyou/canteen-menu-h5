@@ -3,6 +3,7 @@ import { IconCamera, IconMenuList, IconTrophy, IconUser } from "../icons";
 
 interface BottomNavProps {
   activeTab: BottomTab;
+  uploadBadge?: "analyzing" | "ready" | null;
   onChangeTab: (tab: BottomTab) => void;
 }
 
@@ -17,7 +18,11 @@ const NAV_ITEMS: Array<{
   { tab: "profile", label: "我的", testId: "profile-nav-btn" },
 ];
 
-export function BottomNav({ activeTab, onChangeTab }: BottomNavProps) {
+export function BottomNav({
+  activeTab,
+  uploadBadge = null,
+  onChangeTab,
+}: BottomNavProps) {
   const activeIdx = Math.max(
     0,
     NAV_ITEMS.findIndex((i) => i.tab === activeTab)
@@ -57,6 +62,7 @@ export function BottomNav({ activeTab, onChangeTab }: BottomNavProps) {
 
         {NAV_ITEMS.map((item) => {
           const active = activeTab === item.tab;
+          const showDot = item.tab === "upload" && !active && uploadBadge != null;
           return (
             <button
               key={item.tab}
@@ -71,7 +77,23 @@ export function BottomNav({ activeTab, onChangeTab }: BottomNavProps) {
                 transition: "color 240ms ease",
               }}
             >
-              {renderIcon(item.tab)}
+              <span className="relative inline-flex">
+                {renderIcon(item.tab)}
+                {showDot && (
+                  <span
+                    aria-hidden="true"
+                    className={`absolute -top-0.5 -right-1 w-2 h-2 rounded-full ${
+                      uploadBadge === "analyzing" ? "animate-pulse" : ""
+                    }`}
+                    style={{
+                      backgroundColor:
+                        uploadBadge === "ready"
+                          ? "var(--cf-green)"
+                          : "var(--cf-brand)",
+                    }}
+                  />
+                )}
+              </span>
               <span className="text-[10px] leading-none">{item.label}</span>
             </button>
           );

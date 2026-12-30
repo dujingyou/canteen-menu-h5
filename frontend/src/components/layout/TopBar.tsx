@@ -19,6 +19,7 @@ interface TopBarProps {
   onNextWeek: () => void;
   onSelectMeal: (slot: MealSlot) => void;
   onToggleOverview?: () => void;
+  onShareSite?: () => void;
   onOpenProfile: () => void;
 }
 
@@ -35,6 +36,7 @@ export function TopBar({
   onNextWeek,
   onSelectMeal,
   onToggleOverview,
+  onShareSite,
   onOpenProfile,
 }: TopBarProps) {
   return (
@@ -43,10 +45,10 @@ export function TopBar({
       className="cf-glass-bar border-b"
       style={showMealBar ? { borderBottomWidth: 0 } : undefined}
     >
-      {/* Row 1: 44px clean top bar with calendar + 总览 pill + avatar */}
-      <div className="h-[44px] px-3 flex items-center justify-between gap-1.5">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span className="text-[15px] font-bold tracking-tight text-[var(--cf-ink)] shrink-0">
+      {/* Row 1: 44px clean top bar with calendar + 总览 pill + 分享网站 + avatar */}
+      <div className="h-[44px] px-2.5 flex items-center justify-between gap-1">
+        <div className="flex items-center gap-1 min-w-0">
+          <span className="text-[14.5px] font-bold tracking-tight text-[var(--cf-ink)] shrink-0">
             食堂餐单
           </span>
           <div className="h-[26px] px-0.5 rounded-full bg-[var(--cf-surface-muted)] border border-[var(--cf-border)] inline-flex items-center gap-0.5">
@@ -57,13 +59,13 @@ export function TopBar({
               disabled={!canGoPrev}
               title={canGoPrev ? "查看上一周菜单" : "最多仅支持查看近两周历史菜单"}
               onClick={onPrevWeek}
-              className="w-5 h-5 flex items-center justify-center rounded-full text-[var(--cf-ink-muted)] hover:text-[var(--cf-ink)] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+              className="w-4.5 h-5 flex items-center justify-center rounded-full text-[var(--cf-ink-muted)] hover:text-[var(--cf-ink)] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
             >
               <IconChevronLeft size={12} />
             </button>
             <span
               data-testid="week-label"
-              className="text-[11px] font-medium tabular-nums text-[var(--cf-ink-secondary)] px-0.5 whitespace-nowrap"
+              className="text-[10.5px] font-medium tabular-nums text-[var(--cf-ink-secondary)] whitespace-nowrap"
             >
               {weekLabel}
             </span>
@@ -74,7 +76,7 @@ export function TopBar({
               disabled={!canGoNext}
               title={canGoNext ? "查看下一周菜单" : "下一周暂无菜单"}
               onClick={onNextWeek}
-              className="w-5 h-5 flex items-center justify-center rounded-full text-[var(--cf-ink-muted)] hover:text-[var(--cf-ink)] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+              className="w-4.5 h-5 flex items-center justify-center rounded-full text-[var(--cf-ink-muted)] hover:text-[var(--cf-ink)] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
             >
               <IconChevronRight size={12} />
             </button>
@@ -86,7 +88,7 @@ export function TopBar({
               data-testid="overview-toggle-btn"
               aria-pressed={overviewActive}
               onClick={onToggleOverview}
-              className="h-[26px] px-2.5 rounded-full text-[11.5px] font-semibold inline-flex items-center justify-center cursor-pointer transition-colors shrink-0 border"
+              className="h-[26px] px-2 rounded-full text-[11px] font-semibold inline-flex items-center justify-center cursor-pointer transition-colors shrink-0 border"
               style={{
                 backgroundColor: overviewActive
                   ? "var(--cf-brand)"
@@ -103,12 +105,39 @@ export function TopBar({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          {onShareSite && (
+            <button
+              type="button"
+              data-testid="share-site-btn"
+              aria-label="分享网站"
+              onClick={onShareSite}
+              className="h-[26px] px-2 rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] inline-flex items-center gap-1 text-[10.5px] font-semibold text-[var(--cf-ink-secondary)] cursor-pointer hover:border-[var(--cf-brand-border)] hover:text-[var(--cf-brand)] transition-colors"
+            >
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="3" width="7" height="7" rx="1" />
+                <rect x="14" y="3" width="7" height="7" rx="1" />
+                <rect x="3" y="14" width="7" height="7" rx="1" />
+                <path d="M14 14h3v3h-3zM20 14v3M14 20h6M20 20v.01" />
+              </svg>
+              <span>分享网站</span>
+            </button>
+          )}
           <button
             type="button"
             data-testid="profile-avatar-btn"
             aria-label="打开个人资料"
             onClick={onOpenProfile}
-            className="h-7 pl-0.5 pr-1.5 rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] inline-flex items-center gap-1 cursor-pointer hover:border-[var(--cf-border-strong)] transition-colors"
+            className="h-7 px-0.5 rounded-full border border-[var(--cf-border)] bg-[var(--cf-surface)] inline-flex items-center cursor-pointer hover:border-[var(--cf-border-strong)] transition-colors"
           >
             <UserAvatar
               avatarType={user?.avatarType}

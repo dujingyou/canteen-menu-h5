@@ -9,10 +9,12 @@ import { IconAlertTriangle, IconCalendar } from "./components/icons";
 import { BottomNav } from "./components/layout/BottomNav";
 import { BroadcastChannelBar } from "./components/layout/BroadcastChannelBar";
 import { MobileShell } from "./components/layout/MobileShell";
-import { isGateUnlockedLocally, PasscodeGate } from "./components/layout/PasscodeGate";
+import { PasscodeGate, isGateUnlockedLocally } from "./components/layout/PasscodeGate";
+import { ShareSiteModal } from "./components/layout/ShareSiteModal";
 import { Toast } from "./components/layout/Toast";
 import { TopBar } from "./components/layout/TopBar";
 import { WeekdayStrip } from "./components/layout/WeekdayStrip";
+import { MEAL_SLOT_META } from "./constants/gamification";
 import { DailyCompactView } from "./components/menu/DailyCompactView";
 import { DishActionSheet } from "./components/menu/DishActionSheet";
 import { EmptySofaState } from "./components/menu/EmptySofaState";
@@ -89,6 +91,19 @@ export default function App() {
   const [styleIndex, setStyleIndex] = useState<StyleViewIndex>(initialStyleIndex);
   const [selectedDishId, setSelectedDishId] = useState<string | null>(null);
   const [posterOpen, setPosterOpen] = useState(false);
+  const [shareSiteOpen, setShareSiteOpen] = useState(false);
+  const [uploadJob, setUploadJob] = useState<{
+    analyzing: boolean;
+    hasDraft: boolean;
+    mealSlot: MealSlot;
+    elapsedSec: number;
+  }>({ analyzing: false, hasDraft: false, mealSlot: "lunch", elapsedSec: 0 });
+  const handleUploadStatusChange = useCallback(
+    (status: { analyzing: boolean; hasDraft: boolean; mealSlot: MealSlot; elapsedSec: number }) => {
+      setUploadJob(status);
+    },
+    []
+  );
   const [wideMatrix, setWideMatrix] = useState(false);
   const [onlyGlareTriggerToken, setOnlyGlareTriggerToken] = useState(0);
 
@@ -145,6 +160,10 @@ export default function App() {
           const next = styleIndex === 0 ? 1 : 0;
           trackEvent("view_style_switch", { index: next });
           setStyleIndex(next);
+        }}
+        onShareSite={() => {
+          trackEvent("poster_open", { source: "topbar_share_site" });
+          setShareSiteOpen(true);
         }}
         onOpenProfile={() => setBottomTab("profile")}
       />
@@ -259,6 +278,13 @@ export default function App() {
       bottomNav={
         <BottomNav
           activeTab={bottomTab}
+          uploadBadge={
+            uploadJob.analyzing
+              ? "analyzing"
+              : uploadJob.hasDraft
+                ? "ready"
+                : null
+          }
           onChangeTab={(tab) => {
             setBottomTab(tab);
             setSelectedDishId(null);
@@ -266,6 +292,31 @@ export default function App() {
         />
       }
     >
+      {/* Background recognition status bar when user switches to other tabs */}
+      {bottomTab !== "upload" && (uploadJob.analyzing || uploadJob.hasDraft) && (
+        <button
+          type="button"
+          data-testid="bg-upload-status-bar"
+          onClick={() => setBottomTab("upload")}
+          className="w-full px-3 py-2 flex items-center justify-between gap-2 text-[11.5px] font-semibold border-b cursor-pointer"
+          style={{
+            backgroundColor: uploadJob.analyzing
+              ? "var(--cf-brand-soft)"
+              : "var(--cf-green-soft)",
+            borderColor: uploadJob.analyzing
+              ? "var(--cf-brand-border)"
+              : "var(--cf-green-border, rgba(22,163,74,0.22))",
+            color: uploadJob.analyzing ? "var(--cf-brand)" : "var(--cf-green)",
+          }}
+        >
+          <span className="truncate tabular-nums">
+            {uploadJob.analyzing
+              ? `正在后台识别${MEAL_SLOT_META[uploadJob.mealSlot].shortLabel}菜单… 已用 ${uploadJob.elapsedSec}s`
+              : `${MEAL_SLOT_META[uploadJob.mealSlot].shortLabel}菜单识别完成，点击确认发布`}
+          </span>
+          <span className="underline shrink-0">查看进度</span>
+        </button>
+      )}
       {/* TAB 1: MENU */}
       {bottomTab === "menu" && (
         <div
@@ -374,12 +425,14 @@ export default function App() {
         </div>
       )}
 
-      {/* TAB 2: UPLOAD STUDIO */}
-      {bottomTab === "upload" && (
+      {/* TAB 2: UPLOAD STUDIO (kept mounted so background OCR persists across tab switches) */}
+      <div className={bottomTab === "upload" ? "block" : "hidden"}>
         <UploadStudio
           weekKey={weekKey}
           initialMealSlot={selectedMeal}
           existingSlotDishes={activeSlot?.dishes ?? []}
+          isActive={bottomTab === "upload"}
+          onStatusChange={handleUploadStatusChange}
           slotStats={
             weekMenu
               ? {
@@ -416,7 +469,7 @@ export default function App() {
           }}
           onToast={showToast}
         />
-      )}
+      </div>
 
       {/* TAB 3: LEADERBOARD */}
       {bottomTab === "leaderboard" && (
@@ -457,6 +510,12 @@ export default function App() {
           onClose={() => setPosterOpen(false)}
         />
       )}
+
+      <ShareSiteModal
+        open={shareSiteOpen}
+        onClose={() => setShareSiteOpen(false)}
+        onToast={showToast}
+      />
 
       <Toast message={toastMsg} />
     </MobileShell>
