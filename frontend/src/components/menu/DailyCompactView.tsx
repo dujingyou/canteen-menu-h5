@@ -269,19 +269,24 @@ export function DailyCompactView({
         </div>
       )}
 
-      <div className="flex items-center justify-center gap-2 pt-0.5 leading-tight text-[10.5px] text-[var(--cf-ink-muted)]">
-        <span>点击菜品查看/纠错 · 左右滑动切视图</span>
-        {onSharePoster && (
-          <button
-            type="button"
-            data-testid="daily-share-poster-btn"
-            onClick={onSharePoster}
-            className="font-semibold underline cursor-pointer"
-            style={{ color: "var(--cf-brand)" }}
-          >
-            生成分享图(含二维码)
-          </button>
-        )}
+      <div className="flex flex-col items-center gap-0.5 pt-0.5 leading-tight text-[10.5px] text-[var(--cf-ink-muted)]">
+        <div className="flex items-center justify-center gap-2">
+          <span>点击菜品查看/纠错 · 左右滑动切视图</span>
+          {onSharePoster && (
+            <button
+              type="button"
+              data-testid="daily-share-poster-btn"
+              onClick={onSharePoster}
+              className="font-semibold underline cursor-pointer"
+              style={{ color: "var(--cf-brand)" }}
+            >
+              生成分享图(含二维码)
+            </button>
+          )}
+        </div>
+        <span className="text-[10px] opacity-80">
+          点右上角「···」收藏，饭点一键打开
+        </span>
       </div>
     </div>
   );

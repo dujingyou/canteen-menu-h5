@@ -15,6 +15,8 @@ export interface PosterInput {
   clarityScore: number | null;
   clarityGrade: "ultra" | "hd" | "fair" | "blurry" | null;
   uploaderNickname: string | null;
+  contributorNames?: string[];
+  contributorCount?: number;
   confirmTotal: number;
   isDemo: boolean;
   accent: ThemeAccent;
@@ -348,9 +350,20 @@ export function renderPosterToDataUrl(input: PosterInput): string | null {
 
   ctx.fillStyle = "#64748B";
   ctx.font = `500 17px ${SYSTEM_FONT}`;
-  const subText = input.uploaderNickname
-    ? `感谢「${input.uploaderNickname}」分享菜单`
-    : "每天打开手机，一眼看清吃什么";
+  const names = (input.contributorNames ?? []).filter(Boolean);
+  const count = input.contributorCount ?? names.length;
+  let subText = "每天打开手机，一眼看清吃什么";
+  if (names.length === 1 && count <= 1) {
+    subText = `感谢「${names[0]}」上传校对`;
+  } else if (names.length >= 2) {
+    const shown = names.slice(0, 2).join("、");
+    subText =
+      count > 2
+        ? `感谢 ${shown} 等 ${count} 位同学上传校对`
+        : `感谢 ${shown} 上传校对`;
+  } else if (input.uploaderNickname) {
+    subText = `感谢「${input.uploaderNickname}」上传校对`;
+  }
   ctx.fillText(truncateText(ctx, subText, footerW - 180), textX, footerY + 78);
 
   ctx.fillStyle = brand;

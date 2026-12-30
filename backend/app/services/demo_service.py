@@ -25,7 +25,7 @@ _DEMO_DATA: dict[str, tuple[str, dict[int, list[tuple[str, list[tuple[str, float
         },
     ),
     "lunch": (
-        "2026年新华保险大厦自助餐单（示例）",
+        "2026年员工餐厅自助餐单（示例）",
         {
             1: [("热菜", [("菜豆炖猪手", None, False), ("香炸琵琶腿", None, False), ("农家小炒肉", None, False), ("手掰老豆腐", None, False), ("松仁炒玉米", None, False), ("炝炒西兰花", None, False)]), ("铁板烧", [("铁板海鲜河粉", None, False)]), ("小吃", [("牛肉拉面", None, False), ("大葱猪肉饺子", None, False)]), ("汤粥", [("菠菜蛋汤", None, False), ("二米粥", None, False)]), ("主食", [("米饭/馒头", None, False), ("酥皮蛋挞", None, False)])],
             2: [("热菜", [("香辣羊小腿", None, False), ("糖醋里脊", None, False), ("青蒜炒肉片", None, False), ("酱焖炖冬瓜", None, False), ("剁椒黄豆芽", None, False), ("草菇扒菜心", None, False)]), ("铁板烧", [("铁板鸡翅中", None, False)]), ("小吃", [("茄丁打卤面", None, False), ("鲜肉蒸饺", None, False)]), ("汤粥", [("西红柿蛋汤", None, False), ("棒渣粥", None, False)]), ("主食", [("烤红薯", None, False), ("千层饼", None, False)])],
@@ -35,7 +35,7 @@ _DEMO_DATA: dict[str, tuple[str, dict[int, list[tuple[str, list[tuple[str, float
         },
     ),
     "dinner": (
-        "新华保险总公司员工餐厅（晚餐）食谱（示例）",
+        "员工餐厅晚餐食谱（示例）",
         {
             1: [("凉菜", [("酱牛肉", 15.0, False), ("卤鸭头", 10.0, False), ("木耳拌苦菊", 5.0, False), ("黄瓜花生米", 5.0, False)]), ("热菜", [("红烧带鱼", 10.0, False), ("蒜苔肉片", 8.0, False), ("反光待核对菜品", 5.0, True)]), ("麻辣烫", [("自选麻辣烫", None, False)]), ("主食", [("面条/饺子", 6.0, False), ("炒饭", 6.0, False), ("米饭", 1.0, False)])],
             2: [("凉菜", [("红油拌鸭肠", 12.0, False), ("五香卤鸡", 10.0, False), ("姜汁皮蛋", 5.0, False)]), ("热菜", [("毛血旺", 12.0, False), ("黑椒肉片", 8.0, False), ("蒜蓉油麦菜", 5.0, False)]), ("麻辣烫", [("现烤羊肉串", None, False)]), ("主食", [("面条/饺子", 6.0, False), ("肉包子", 2.0, False)])],

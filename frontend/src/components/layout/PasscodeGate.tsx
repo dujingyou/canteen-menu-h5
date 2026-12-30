@@ -18,7 +18,7 @@ interface PasscodeGateProps {
 const HINT_MESSAGES = [
   "提示：抬头看看工位上的固定电话号码",
   "内部小暗号：公司固话开头的那 4 个数字",
-  "只在咱们自己人之间流通，输入一次自动记住",
+  "仅限内部同事访问，验证一次后本设备自动记住",
 ];
 
 export function PasscodeGate({ onUnlocked }: PasscodeGateProps) {
@@ -145,7 +145,7 @@ export function PasscodeGate({ onUnlocked }: PasscodeGateProps) {
             食堂餐单 · 同事暗号
           </h1>
           <p className="mt-1 text-[12px] text-[var(--cf-ink-muted)] leading-relaxed">
-            请输入咱们公司<strong>固话开头的前 4 位</strong>解锁查看
+            请输入办公<strong>固话开头的前 4 位</strong>解锁查看
           </p>
         </div>
 

@@ -348,7 +348,7 @@ export function ProofreadGrid({
             type="text"
             value={sheetTitle}
             onChange={(e) => setSheetTitle(e.target.value)}
-            placeholder="餐单标题（如：2026年新华保险大厦自助餐单）"
+            placeholder="餐单标题（如：本周员工餐厅自助餐单）"
             className="w-full h-[34px] px-2.5 rounded-[7px] border border-[var(--cf-border)] bg-[var(--cf-surface-subtle)] text-[12.5px] font-medium text-[var(--cf-ink)] outline-none focus:border-[var(--cf-brand)]"
           />
           <input

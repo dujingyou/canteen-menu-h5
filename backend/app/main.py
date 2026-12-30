@@ -791,6 +791,100 @@ def create_app() -> FastAPI:
             "mealViews": meal_views,
         }
 
+    @app.get("/api/admin/users")
+    def admin_users(
+        limit: int = 50,
+        x_admin_password: str | None = Header(default=None, alias="X-Admin-Password"),
+    ):
+        _verify_admin(x_admin_password)
+        cap = max(1, min(int(limit or 50), 200))
+        db = get_database(settings=get_settings())
+        with db.immediate_transaction() as conn:
+            _ensure_analytics_table(conn)
+            user_rows = conn.execute(
+                """
+                SELECT id, client_token, nickname, avatar_type, avatar_value,
+                       total_points, canonical_wins, glare_fills_count, updated_at, created_at
+                FROM users
+                ORDER BY updated_at DESC
+                LIMIT ?
+                """,
+                (cap,),
+            ).fetchall()
+
+            ev_rows = conn.execute(
+                """
+                SELECT
+                    visitor_key,
+                    COUNT(*) AS actions,
+                    SUM(CASE WHEN event_name = 'page_view' THEN 1 ELSE 0 END) AS views,
+                    SUM(CASE WHEN event_name IN ('poster_open', 'poster_download') THEN 1 ELSE 0 END) AS shares,
+                    SUM(CASE WHEN event_name = 'tip_qr_open' THEN 1 ELSE 0 END) AS tip_clicks,
+                    SUM(CASE WHEN event_name = 'coffee_cheer' THEN 1 ELSE 0 END) AS coffees,
+                    MAX(created_at) AS last_seen
+                FROM analytics_events
+                GROUP BY visitor_key
+                """
+            ).fetchall()
+            ev_map = {str(r["visitor_key"]): dict(r) for r in ev_rows}
+
+            sub_rows = conn.execute(
+                """
+                SELECT user_id, COUNT(*) AS uploads
+                FROM photo_submissions
+                WHERE status = 'confirmed'
+                GROUP BY user_id
+                """
+            ).fetchall()
+            sub_map = {str(r["user_id"]): int(r["uploads"]) for r in sub_rows}
+
+        items = []
+        for u in user_rows:
+            uid = str(u["id"])
+            tok = str(u["client_token"])
+            ev = ev_map.get(tok) or ev_map.get(uid) or {}
+            views = int(ev.get("views") or 0)
+            shares = int(ev.get("shares") or 0)
+            tip_clicks = int(ev.get("tip_clicks") or 0)
+            coffees = int(ev.get("coffees") or 0)
+            actions = int(ev.get("actions") or 0)
+            uploads = sub_map.get(uid, 0)
+            last_active = str(ev.get("last_seen") or u["updated_at"] or u["created_at"])
+
+            tags: list[str] = []
+            if uploads >= 1:
+                tags.append("上传先锋")
+            if shares >= 1:
+                tags.append("分享达人")
+            if views >= 5:
+                tags.append("高频访客")
+            if coffees >= 1:
+                tags.append("咖啡支持")
+            elif tip_clicks >= 1:
+                tags.append("赞赏关注")
+            if not tags:
+                tags.append("普通访客")
+
+            items.append(
+                {
+                    "id": uid,
+                    "nickname": str(u["nickname"]),
+                    "avatarType": str(u["avatar_type"] or "upload"),
+                    "avatarValue": str(u["avatar_value"] or ""),
+                    "totalPoints": int(u["total_points"] or 0),
+                    "views": views,
+                    "shares": shares,
+                    "tipClicks": tip_clicks,
+                    "uploads": uploads,
+                    "actions": actions,
+                    "lastActiveAt": last_active,
+                    "tags": tags[:3],
+                }
+            )
+
+        items.sort(key=lambda x: (x["actions"], x["uploads"], x["totalPoints"]), reverse=True)
+        return {"totalUsers": len(items), "users": items}
+
     @app.get("/api/admin/overview")
     def admin_overview(
         x_admin_password: str | None = Header(default=None, alias="X-Admin-Password"),

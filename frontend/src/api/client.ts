@@ -625,6 +625,32 @@ export const apiClient = {
       headers: { "X-Admin-Password": password },
     });
   },
+
+  async adminUsers(
+    password: string,
+    limit = 50
+  ): Promise<{
+    totalUsers: number;
+    users: Array<{
+      id: string;
+      nickname: string;
+      avatarType: string;
+      avatarValue: string;
+      totalPoints: number;
+      views: number;
+      shares: number;
+      tipClicks: number;
+      uploads: number;
+      actions: number;
+      lastActiveAt: string;
+      tags: string[];
+    }>;
+  }> {
+    return requestJson(`/api/admin/users?limit=${encodeURIComponent(String(limit))}`, {
+      method: "GET",
+      headers: { "X-Admin-Password": password },
+    });
+  },
 };
 
 export type AnalyticsEventName =

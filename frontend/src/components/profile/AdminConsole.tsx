@@ -56,6 +56,21 @@ interface AdminAnalytics {
   mealViews: { breakfast: number; lunch: number; dinner: number };
 }
 
+interface AdminUserRow {
+  id: string;
+  nickname: string;
+  avatarType: string;
+  avatarValue: string;
+  totalPoints: number;
+  views: number;
+  shares: number;
+  tipClicks: number;
+  uploads: number;
+  actions: number;
+  lastActiveAt: string;
+  tags: string[];
+}
+
 interface AdminConsoleProps {
   open: boolean;
   onClose: () => void;
@@ -65,13 +80,14 @@ interface AdminConsoleProps {
 export function AdminConsole({ open, onClose, onToast }: AdminConsoleProps) {
   const [password, setPassword] = useState("");
   const [authedPassword, setAuthedPassword] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"analytics" | "manage">("analytics");
+  const [activeTab, setActiveTab] = useState<"analytics" | "users" | "manage">("analytics");
   const [analyticsDays, setAnalyticsDays] = useState<7 | 30>(7);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [analytics, setAnalytics] = useState<AdminAnalytics | null>(null);
+  const [crmUsers, setCrmUsers] = useState<AdminUserRow[]>([]);
   const [draft, setDraft] = useState<AdminChannel | null>(null);
   const [newPreset, setNewPreset] = useState("");
 
@@ -88,12 +104,14 @@ export function AdminConsole({ open, onClose, onToast }: AdminConsoleProps) {
     setLoading(true);
     setError(null);
     try {
-      const [res, stats] = await Promise.all([
+      const [res, stats, userRes] = await Promise.all([
         apiClient.adminOverview(pw),
         apiClient.adminAnalytics(pw, days),
+        apiClient.adminUsers(pw, 50),
       ]);
       setOverview(res);
       setAnalytics(stats);
+      setCrmUsers(userRes.users ?? []);
       setDraft(res.channel);
       setAuthedPassword(pw);
     } catch (err) {
@@ -258,37 +276,86 @@ export function AdminConsole({ open, onClose, onToast }: AdminConsoleProps) {
             </div>
           ) : (
             <>
-              {/* Top 2-Tab Switcher */}
-              <div className="grid grid-cols-2 p-[2px] rounded-full bg-[var(--cf-surface-muted)]">
-                <button
-                  type="button"
-                  data-testid="admin-tab-analytics"
-                  onClick={() => setActiveTab("analytics")}
-                  className="h-[30px] rounded-full text-[12px] cursor-pointer transition-colors"
-                  style={{
-                    backgroundColor: activeTab === "analytics" ? "var(--cf-surface)" : "transparent",
-                    color: activeTab === "analytics" ? "var(--cf-brand)" : "var(--cf-ink-muted)",
-                    fontWeight: activeTab === "analytics" ? 700 : 500,
-                    boxShadow: activeTab === "analytics" ? "var(--cf-shadow-seg)" : "none",
-                  }}
-                >
-                  运营看板
-                </button>
-                <button
-                  type="button"
-                  data-testid="admin-tab-manage"
-                  onClick={() => setActiveTab("manage")}
-                  className="h-[30px] rounded-full text-[12px] cursor-pointer transition-colors"
-                  style={{
-                    backgroundColor: activeTab === "manage" ? "var(--cf-surface)" : "transparent",
-                    color: activeTab === "manage" ? "var(--cf-brand)" : "var(--cf-ink-muted)",
-                    fontWeight: activeTab === "manage" ? 700 : 500,
-                    boxShadow: activeTab === "manage" ? "var(--cf-shadow-seg)" : "none",
-                  }}
-                >
-                  节日与反馈
-                </button>
+              {/* Top 3-Tab Switcher */}
+              <div className="grid grid-cols-3 p-[2px] rounded-full bg-[var(--cf-surface-muted)]">
+                {[
+                  { key: "analytics" as const, label: "运营看板" },
+                  { key: "users" as const, label: "用户明细" },
+                  { key: "manage" as const, label: "节日反馈" },
+                ].map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    data-testid={`admin-tab-${t.key}`}
+                    onClick={() => setActiveTab(t.key)}
+                    className="h-[30px] rounded-full text-[12px] cursor-pointer transition-colors"
+                    style={{
+                      backgroundColor: activeTab === t.key ? "var(--cf-surface)" : "transparent",
+                      color: activeTab === t.key ? "var(--cf-brand)" : "var(--cf-ink-muted)",
+                      fontWeight: activeTab === t.key ? 700 : 500,
+                      boxShadow: activeTab === t.key ? "var(--cf-shadow-seg)" : "none",
+                    }}
+                  >
+                    {t.label}
+                  </button>
+                ))}
               </div>
+
+              {activeTab === "users" && (
+                <section className="cf-card p-3 space-y-2.5" data-testid="admin-crm-panel">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-[12.5px] font-bold text-[var(--cf-ink)]">
+                        活跃用户明细（轻量 CRM）
+                      </h3>
+                      <p className="text-[10.5px] text-[var(--cf-ink-muted)]">
+                        共记录 {crmUsers.length} 位访客，按活跃行为自动打标
+                      </p>
+                    </div>
+                  </div>
+
+                  {crmUsers.length === 0 ? (
+                    <div className="py-8 text-center text-[11.5px] text-[var(--cf-ink-muted)]">
+                      暂无活跃用户记录
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {crmUsers.map((u) => (
+                        <div
+                          key={u.id}
+                          className="p-2.5 rounded-[10px] bg-[var(--cf-surface-subtle)] flex items-start justify-between gap-2"
+                        >
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-[12.5px] font-semibold text-[var(--cf-ink)] truncate">
+                                {u.nickname}
+                              </span>
+                              {u.tags.map((tag) => (
+                                <span
+                                  key={tag}
+                                  className="px-1.5 py-0.5 rounded-full text-[9.5px] font-semibold"
+                                  style={{
+                                    backgroundColor: "var(--cf-brand-soft)",
+                                    color: "var(--cf-brand)",
+                                  }}
+                                >
+                                  {tag}
+                                </span>
+                              ))}
+                            </div>
+                            <div className="text-[10.5px] tabular-nums text-[var(--cf-ink-muted)]">
+                              访问 {u.views} · 分享 {u.shares} · 赞赏 {u.tipClicks} · 上传 {u.uploads}
+                            </div>
+                          </div>
+                          <span className="text-[10px] tabular-nums text-[var(--cf-ink-muted)] shrink-0">
+                            {u.actions} 次操作
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
 
               {activeTab === "analytics" && analytics && (() => {
                 const maxPv = Math.max(1, ...analytics.days.map((d) => d.pv));

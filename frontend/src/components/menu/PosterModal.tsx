@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { trackEvent } from "../../api/client";
+import { apiClient, trackEvent } from "../../api/client";
 import type {
   DayOfWeek,
   DishItemDTO,
@@ -38,6 +38,7 @@ export function PosterModal({
 
   useEffect(() => {
     if (!open) return;
+    let cancelled = false;
     const dayDishes: DishItemDTO[] = slotMenu.dishes.filter(
       (d) => d.dayOfWeek === dayOfWeek
     );
@@ -46,29 +47,63 @@ export function PosterModal({
       typeof window !== "undefined"
         ? `${window.location.origin}/?week=${encodeURIComponent(weekKey)}&day=${dayOfWeek}&meal=${slotMenu.mealSlot}`
         : undefined;
-    const generated = renderPosterToDataUrl({
-      sheetTitle: slotMenu.sheetTitle,
-      weekKey,
-      weekLabel,
-      dayOfWeek,
-      dateStr,
-      mealSlot: slotMenu.mealSlot,
-      dishes: dayDishes,
-      clarityScore: slotMenu.canonicalSubmission?.clarityScore ?? null,
-      clarityGrade: slotMenu.canonicalSubmission?.clarityGrade ?? null,
-      uploaderNickname: slotMenu.canonicalSubmission?.uploader.nickname ?? null,
-      confirmTotal,
-      isDemo,
-      accent,
-      shareUrl,
-    });
-    if (generated) {
-      setDataUrl(generated);
-      setError(false);
-    } else {
-      setDataUrl(null);
-      setError(true);
+
+    const renderWithContributors = (names: string[], count: number) => {
+      if (cancelled) return;
+      const generated = renderPosterToDataUrl({
+        sheetTitle: slotMenu.sheetTitle,
+        weekKey,
+        weekLabel,
+        dayOfWeek,
+        dateStr,
+        mealSlot: slotMenu.mealSlot,
+        dishes: dayDishes,
+        clarityScore: slotMenu.canonicalSubmission?.clarityScore ?? null,
+        clarityGrade: slotMenu.canonicalSubmission?.clarityGrade ?? null,
+        uploaderNickname: slotMenu.canonicalSubmission?.uploader.nickname ?? null,
+        contributorNames: names,
+        contributorCount: count,
+        confirmTotal,
+        isDemo,
+        accent,
+        shareUrl,
+      });
+      if (generated) {
+        setDataUrl(generated);
+        setError(false);
+      } else {
+        setDataUrl(null);
+        setError(true);
+      }
+    };
+
+    const canonicalName = slotMenu.canonicalSubmission?.uploader.nickname;
+    renderWithContributors(
+      canonicalName ? [canonicalName] : [],
+      slotMenu.submissionCount || (canonicalName ? 1 : 0)
+    );
+
+    if (!isDemo && slotMenu.submissionCount > 1) {
+      apiClient
+        .getSlotSubmissions(weekKey, slotMenu.mealSlot)
+        .then((res) => {
+          const uniq: string[] = [];
+          for (const sub of res.submissions ?? []) {
+            const nick = sub.uploader?.nickname?.trim();
+            if (nick && !uniq.includes(nick)) uniq.push(nick);
+          }
+          if (uniq.length > 0) {
+            renderWithContributors(uniq, uniq.length);
+          }
+        })
+        .catch(() => {
+          // Keep initial render with canonical uploader
+        });
     }
+
+    return () => {
+      cancelled = true;
+    };
   }, [open, weekKey, weekLabel, dayOfWeek, dateStr, slotMenu, isDemo, accent]);
 
   if (!open) return null;
