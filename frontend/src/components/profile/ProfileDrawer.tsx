@@ -5,7 +5,6 @@ import type {
   PatchUserRequest,
   UserDTO,
 } from "../../types";
-import { AnimatedNumber } from "../ui/AnimatedNumber";
 import { AdminConsole } from "./AdminConsole";
 import { AvatarCropper } from "./AvatarCropper";
 import { UserAvatar } from "./UserAvatar";
@@ -96,7 +95,7 @@ export function ProfileDrawer({
         myCheers: res.myCheers,
       }));
       trackEvent("coffee_cheer", { total: res.totalCheers });
-      onToast(`感谢心意！累计收到 ${res.totalCheers} 杯咖啡 +1`);
+      onToast("感谢支持，心意已收到！");
     } catch (err) {
       onToast(err instanceof Error ? err.message : "操作失败，请稍后重试");
     } finally {
@@ -257,11 +256,7 @@ export function ProfileDrawer({
             </span>
             <div className="min-w-0">
               <div className="text-[13px] font-bold text-[var(--cf-ink)]">
-                觉得好用？请我喝咖啡
-              </div>
-              <div className="text-[11px] text-[var(--cf-ink-muted)] tabular-nums mt-0.5">
-                累计 <strong style={{ color: "var(--cf-gold)" }}><AnimatedNumber value={coffeeStats.totalCheers} durationMs={450} /></strong> 杯 · {coffeeStats.supporterCount} 人支持
-                {coffeeStats.myCheers > 0 && ` · 我已 +${coffeeStats.myCheers}`}
+                觉得好用，请我喝咖啡支持运营！
               </div>
             </div>
           </div>
