@@ -156,9 +156,30 @@ export function UploadStudio({
         cropBox,
       });
       trackEvent("upload_analyze", { meal: mealSlot, weekKey });
-      setAnalysis(res);
+
+      // Automatically confirm & merge in the background (no tedious manual proofreading)
+      const confirmed = await apiClient.confirmSubmission(res.draftId, {
+        sheetTitle: res.submission.parsedTitle ?? null,
+        dateRangeText: res.submission.parsedDateRange ?? null,
+        dishes: res.parsedDishes.map((d, idx) => ({
+          id: null,
+          dayOfWeek: d.dayOfWeek,
+          category: d.category,
+          name: d.name,
+          priceYuan: d.priceYuan,
+          needsReview: d.needsReview,
+          reviewReason: d.reviewReason ?? null,
+          tags: d.tags ?? [],
+          sortOrder: idx,
+        })),
+        confirmedDishIds: [],
+        applyDiffMode: "merge",
+      });
+      trackEvent("upload_confirm", { meal: mealSlot, weekKey });
+      setAnalysis(null);
+      setReward(confirmed);
       if (!isActiveRef.current) {
-        onToast(`${MEAL_SLOT_META[mealSlot].shortLabel}菜单识别完成，点击「共享上传」确认发布`);
+        onToast(`${MEAL_SLOT_META[mealSlot].shortLabel}菜单已自动核对提交，感谢参与！`);
       }
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 409) {
@@ -206,12 +227,11 @@ export function UploadStudio({
 
   return (
     <div data-testid="upload-studio" className="px-3 py-2.5 space-y-2.5">
-      {/* 3-Step Simple Progress Strip */}
-      <div className="cf-card px-3 py-2 grid grid-cols-3 gap-1.5 text-center text-[11.5px]">
+      {/* 2-Step Zero-Friction Progress Strip */}
+      <div className="cf-card px-3 py-2 grid grid-cols-2 gap-1.5 text-center text-[11.5px]">
         {[
-          { idx: 1, label: "1 选照片" },
-          { idx: 2, label: "2 自动识别" },
-          { idx: 3, label: "3 确认发布" },
+          { idx: 1, label: "1 选照片上传" },
+          { idx: 2, label: "2 后台自动核对" },
         ].map((step) => {
           const active = stepIndex >= step.idx;
           return (
@@ -223,7 +243,7 @@ export function UploadStudio({
                   ? "var(--cf-brand-soft)"
                   : "transparent",
                 color: active ? "var(--cf-brand)" : "var(--cf-ink-muted)",
-                fontWeight: stepIndex === step.idx ? 700 : 500,
+                fontWeight: stepIndex >= step.idx ? 700 : 500,
               }}
             >
               {step.label}
@@ -430,7 +450,7 @@ export function UploadStudio({
                   className="w-full h-[40px] rounded-full text-[13px] font-semibold text-white cursor-pointer transition-opacity disabled:opacity-45"
                   style={{ backgroundColor: "var(--cf-brand)" }}
                 >
-                  开始识别
+                  上传并自动核对
                 </button>
               )}
             </>

@@ -207,32 +207,44 @@ class CanteenService:
             can_go_prev = week_offset > -self.settings.max_past_weeks
             can_go_next = next_week_has_menu or (week_offset < 0)
 
+            import os
+            publish_threshold = max(1, int(os.environ.get("PUBLISH_THRESHOLD", "3")))
             slot_dtos: dict[str, MenuSlotDTO] = {}
             for slot_name in MEAL_SLOTS:
                 slot_row = slots_db.get(slot_name)
                 canon_row = canonicals.get(slot_name)
-                dish_rows = [
-                    d
-                    for d in DishRepository.list_active_by_slot(
-                        conn, ctx.week_key, slot_name, voter_key=voter_key
-                    )
-                    if not is_excluded_recurring_dish(d.get("category"), d.get("name"))
-                ]
-                top_rows = [
-                    d
-                    for d in DishRepository.list_top_cravings(
-                        conn, ctx.week_key, slot_name, ctx.effective_workday, limit=3, voter_key=voter_key
-                    )
-                    if not is_excluded_recurring_dish(d.get("category"), d.get("name"))
-                ]
+                sub_count = counts.get(slot_name, 0)
+                is_published = sub_count >= publish_threshold
+                dish_rows = (
+                    [
+                        d
+                        for d in DishRepository.list_active_by_slot(
+                            conn, ctx.week_key, slot_name, voter_key=voter_key
+                        )
+                        if not is_excluded_recurring_dish(d.get("category"), d.get("name"))
+                    ]
+                    if is_published
+                    else []
+                )
+                top_rows = (
+                    [
+                        d
+                        for d in DishRepository.list_top_cravings(
+                            conn, ctx.week_key, slot_name, ctx.effective_workday, limit=3, voter_key=voter_key
+                        )
+                        if not is_excluded_recurring_dish(d.get("category"), d.get("name"))
+                    ]
+                    if is_published
+                    else []
+                )
                 glare_pending = sum(1 for d in dish_rows if d.get("needs_review"))
                 slot_dtos[slot_name] = MenuSlotDTO(
                     meal_slot=slot_name,  # type: ignore[arg-type]
-                    has_menu=(canon_row is not None or len(dish_rows) > 0),
+                    has_menu=is_published and (canon_row is not None or len(dish_rows) > 0),
                     sheet_title=slot_row.get("sheet_title") if slot_row else (canon_row.get("parsed_title") if canon_row else None),
                     date_range_text=slot_row.get("date_range_text") if slot_row else (canon_row.get("parsed_date_range") if canon_row else None),
-                    canonical_submission=map_submission(canon_row) if canon_row else None,
-                    submission_count=counts.get(slot_name, 0),
+                    canonical_submission=map_submission(canon_row) if (is_published and canon_row) else None,
+                    submission_count=sub_count,
                     glare_pending_count=glare_pending,
                     dishes=[map_dish(d) for d in dish_rows],
                     top_cravings_today=[map_dish(d) for d in top_rows],

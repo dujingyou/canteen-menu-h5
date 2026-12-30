@@ -61,7 +61,8 @@ def test_health_and_demo_and_spa(client: TestClient):
     assert "text/html" in spa.headers.get("content-type", "")
 
 
-def test_full_contribution_lifecycle(client: TestClient):
+def test_full_contribution_lifecycle(client: TestClient, monkeypatch):
+    monkeypatch.setenv("PUBLISH_THRESHOLD", "1")
     # 1. Create User A & update profile
     u_res = client.post("/api/users/me")
     assert u_res.status_code == 200

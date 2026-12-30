@@ -353,6 +353,7 @@ export default function App() {
             <EmptySofaState
               mealSlot={selectedMeal}
               weekLabel={weekLabel}
+              submissionCount={activeSlot?.submissionCount ?? 0}
               onStartUpload={() => handleStartUploadForMeal(selectedMeal)}
               onEnterDemo={enterDemoMode}
             />
