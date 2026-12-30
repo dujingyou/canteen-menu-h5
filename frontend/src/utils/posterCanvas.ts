@@ -354,15 +354,17 @@ export function renderPosterToDataUrl(input: PosterInput): string | null {
   const count = input.contributorCount ?? names.length;
   let subText = "每天打开手机，一眼看清吃什么";
   if (names.length === 1 && count <= 1) {
-    subText = `感谢「${names[0]}」上传校对`;
+    subText = `感谢「${names[0]}」首发`;
   } else if (names.length >= 2) {
-    const shown = names.slice(0, 2).join("、");
+    const pioneer = names[0];
+    const others = names.slice(1);
+    const otherCount = Math.max(others.length, count - 1);
     subText =
-      count > 2
-        ? `感谢 ${shown} 等 ${count} 位同学上传校对`
-        : `感谢 ${shown} 上传校对`;
+      otherCount === 1
+        ? `感谢「${pioneer}」首发，${others[0]} 上传校对`
+        : `感谢「${pioneer}」首发，${others[0]} 等 ${otherCount} 人上传校对`;
   } else if (input.uploaderNickname) {
-    subText = `感谢「${input.uploaderNickname}」上传校对`;
+    subText = `感谢「${input.uploaderNickname}」首发`;
   }
   ctx.fillText(truncateText(ctx, subText, footerW - 180), textX, footerY + 78);
 

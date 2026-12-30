@@ -12,7 +12,6 @@ import { MobileShell } from "./components/layout/MobileShell";
 import { isGateUnlockedLocally, PasscodeGate } from "./components/layout/PasscodeGate";
 import { Toast } from "./components/layout/Toast";
 import { TopBar } from "./components/layout/TopBar";
-import { ViewTabs } from "./components/layout/ViewTabs";
 import { WeekdayStrip } from "./components/layout/WeekdayStrip";
 import { DailyCompactView } from "./components/menu/DailyCompactView";
 import { DishActionSheet } from "./components/menu/DishActionSheet";
@@ -127,6 +126,7 @@ export default function App() {
         breakfastEmpty={breakfastEmpty}
         canGoPrev={weekMenu?.canGoPrev ?? true}
         canGoNext={weekMenu?.canGoNext ?? false}
+        overviewActive={styleIndex !== 0}
         user={user}
         onPrevWeek={() => {
           if (weekMenu?.canGoPrev === false) return;
@@ -141,25 +141,57 @@ export default function App() {
           setSelectedMeal(slot);
           setSelectedDishId(null);
         }}
+        onToggleOverview={() => {
+          const next = styleIndex === 0 ? 1 : 0;
+          trackEvent("view_style_switch", { index: next });
+          setStyleIndex(next);
+        }}
         onOpenProfile={() => setBottomTab("profile")}
       />
 
       {showMenuChrome && (
         <>
-          <WeekdayStrip
-            days={parsedWeek.days}
-            selectedDay={selectedDay}
-            isCurrentWeek={Boolean(weekMenu?.isCurrentWeek)}
-            todayDayOfWeek={weekMenu?.todayDayOfWeek ?? 1}
-            onSelectDay={setSelectedDay}
-          />
-          <ViewTabs
-            activeIndex={styleIndex}
-            onChangeIndex={(idx) => {
-              trackEvent("view_style_switch", { index: idx });
-              setStyleIndex(idx);
-            }}
-          />
+          {styleIndex === 0 ? (
+            <WeekdayStrip
+              days={parsedWeek.days}
+              selectedDay={selectedDay}
+              isCurrentWeek={Boolean(weekMenu?.isCurrentWeek)}
+              todayDayOfWeek={weekMenu?.todayDayOfWeek ?? 1}
+              onSelectDay={setSelectedDay}
+            />
+          ) : (
+            <div className="px-3 py-1.5 cf-glass-bar border-b border-[var(--cf-border)]">
+              <div className="grid grid-cols-3 p-[3px] rounded-full bg-[var(--cf-surface-muted)] gap-1">
+                {[
+                  { idx: 1 as const, label: "周表总览" },
+                  { idx: 2 as const, label: "原图预览" },
+                  { idx: 3 as const, label: "热榜筛选" },
+                ].map((tab) => {
+                  const active = styleIndex === tab.idx;
+                  return (
+                    <button
+                      key={tab.idx}
+                      type="button"
+                      data-testid={`overview-tab-${tab.idx}`}
+                      onClick={() => {
+                        trackEvent("view_style_switch", { index: tab.idx });
+                        setStyleIndex(tab.idx);
+                      }}
+                      className="h-[30px] rounded-full text-[12.5px] cursor-pointer transition-colors"
+                      style={{
+                        backgroundColor: active ? "var(--cf-surface)" : "transparent",
+                        color: active ? "var(--cf-brand)" : "var(--cf-ink-muted)",
+                        fontWeight: active ? 700 : 500,
+                        boxShadow: active ? "var(--cf-shadow-seg)" : "none",
+                      }}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <BroadcastChannelBar onToast={showToast} />
         </>
       )}

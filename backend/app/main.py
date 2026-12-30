@@ -490,6 +490,7 @@ def create_app() -> FastAPI:
         x_user_token: str | None = Header(default=None, alias="X-User-Token"),
     ):
         voter_key = (x_user_token or "").strip() or "anonymous"
+        max_cheers_per_user = 3
         now_iso = now_utc_iso()
         db = get_database(settings=get_settings())
         with db.immediate_transaction() as conn:
@@ -497,6 +498,15 @@ def create_app() -> FastAPI:
             exists = conn.execute("SELECT 1 FROM broadcast_channels WHERE id = ?", (channel_id,)).fetchone()
             if exists is None:
                 raise HTTPException(status_code=404, detail="频道不存在")
+            cur_row = conn.execute(
+                "SELECT count FROM broadcast_cheers WHERE channel_id = ? AND voter_key = ?",
+                (channel_id, voter_key),
+            ).fetchone()
+            if cur_row is not None and int(cur_row["count"]) >= max_cheers_per_user:
+                raise HTTPException(
+                    status_code=429,
+                    detail=f"每人最多点赞 {max_cheers_per_user} 次，心意已收到",
+                )
             conn.execute(
                 """
                 INSERT INTO broadcast_cheers (channel_id, voter_key, count, updated_at)
@@ -533,6 +543,7 @@ def create_app() -> FastAPI:
         msg = str(payload.get("message") or "").strip()
         anonymous = bool(payload.get("anonymous", False))
         voter_key = (x_user_token or "").strip() or "anonymous"
+        max_greetings_per_user = 1
         now_iso = now_utc_iso()
         gid = str(uuid4())
         db = get_database(settings=get_settings())
@@ -546,6 +557,15 @@ def create_app() -> FastAPI:
             allowed_presets = _read_presets(ch_row)
             if msg not in allowed_presets:
                 raise HTTPException(status_code=400, detail="请从预设祝福语中选择")
+            g_cnt_row = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM broadcast_greetings WHERE channel_id = ? AND voter_key = ?",
+                (channel_id, voter_key),
+            ).fetchone()
+            if g_cnt_row is not None and int(g_cnt_row["cnt"]) >= max_greetings_per_user:
+                raise HTTPException(
+                    status_code=429,
+                    detail="每人限发 1 条祝福，感谢参与",
+                )
             nickname = None
             if not anonymous and x_user_token and x_user_token.strip():
                 u = UserRepository.get_by_token(conn, x_user_token.strip())
