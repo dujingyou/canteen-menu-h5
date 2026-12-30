@@ -522,7 +522,6 @@ export function AdminConsole({ open, onClose, onToast }: AdminConsoleProps) {
                       <section className="cf-card p-3 space-y-1.5">
                         <h3 className="text-[11.5px] font-bold text-[var(--cf-ink)]">餐次查看热度</h3>
                         {[
-                          { label: "早餐", val: analytics.mealViews.breakfast },
                           { label: "午餐", val: analytics.mealViews.lunch },
                           { label: "晚餐", val: analytics.mealViews.dinner },
                         ].map((m) => (

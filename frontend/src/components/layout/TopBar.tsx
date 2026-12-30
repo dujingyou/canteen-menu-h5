@@ -1,8 +1,4 @@
 import type { MealSlot, UserDTO } from "../../types";
-import {
-  IconChevronLeft,
-  IconChevronRight,
-} from "../icons";
 import { UserAvatar } from "../profile/UserAvatar";
 
 interface TopBarProps {
@@ -25,12 +21,8 @@ interface TopBarProps {
 export function TopBar({
   weekLabel,
   showMealBar,
-  canGoPrev = true,
-  canGoNext = false,
   overviewActive = false,
   user,
-  onPrevWeek,
-  onNextWeek,
   onToggleOverview,
   onShareSite,
   onOpenProfile,
@@ -41,42 +33,18 @@ export function TopBar({
       className="cf-glass-bar border-b"
       style={showMealBar ? { borderBottomWidth: 0 } : undefined}
     >
-      {/* Row 1: 44px clean top bar with calendar + 分享网站 + avatar */}
+      {/* Row 1: 44px clean top bar with static current week label + 分享网站 + avatar */}
       <div className="h-[44px] px-3 flex items-center justify-between gap-1.5">
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="text-[15px] font-bold tracking-tight text-[var(--cf-ink)] shrink-0">
             食堂餐单
           </span>
-          <div className="h-[26px] px-0.5 rounded-full bg-[var(--cf-surface-muted)] border border-[var(--cf-border)] inline-flex items-center gap-0.5">
-            <button
-              type="button"
-              data-testid="week-prev-btn"
-              aria-label="上一周"
-              disabled={!canGoPrev}
-              title={canGoPrev ? "查看上一周菜单" : "最多仅支持查看近两周历史菜单"}
-              onClick={onPrevWeek}
-              className="w-5 h-5 flex items-center justify-center rounded-full text-[var(--cf-ink-muted)] hover:text-[var(--cf-ink)] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-            >
-              <IconChevronLeft size={12} />
-            </button>
-            <span
-              data-testid="week-label"
-              className="text-[11px] font-medium tabular-nums text-[var(--cf-ink-secondary)] px-0.5 whitespace-nowrap"
-            >
-              {weekLabel}
-            </span>
-            <button
-              type="button"
-              data-testid="week-next-btn"
-              aria-label="下一周"
-              disabled={!canGoNext}
-              title={canGoNext ? "查看下一周菜单" : "下一周暂无菜单"}
-              onClick={onNextWeek}
-              className="w-5 h-5 flex items-center justify-center rounded-full text-[var(--cf-ink-muted)] hover:text-[var(--cf-ink)] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-            >
-              <IconChevronRight size={12} />
-            </button>
-          </div>
+          <span
+            data-testid="week-label"
+            className="h-[24px] px-2.5 rounded-full bg-[var(--cf-surface-muted)] border border-[var(--cf-border)] inline-flex items-center text-[11px] font-medium tabular-nums text-[var(--cf-ink-secondary)] whitespace-nowrap"
+          >
+            {weekLabel}
+          </span>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
@@ -124,12 +92,12 @@ export function TopBar({
         </div>
       </div>
 
-      {/* Row 2: Unmistakable 今日 / 总览 2-tab switcher (zero chance of getting stuck) */}
+      {/* Row 2: Unmistakable 当日菜单 / 本周总览 2-tab switcher */}
       {showMealBar && onToggleOverview && (
         <div className="h-[44px] px-3 pb-2 flex items-center">
           <div className="w-full h-[36px] p-[3px] rounded-full bg-[var(--cf-surface-muted)] grid grid-cols-2 gap-1">
             {[
-              { active: !overviewActive, label: "今日菜单", testId: "main-tab-today", targetOverview: false },
+              { active: !overviewActive, label: "当日菜单", testId: "main-tab-today", targetOverview: false },
               { active: overviewActive, label: "本周总览", testId: "main-tab-overview", targetOverview: true },
             ].map((tab) => (
               <button

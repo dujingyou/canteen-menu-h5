@@ -286,23 +286,20 @@ export function UploadStudio({
             </span>
           </div>
 
-          {/* 2-Sheet Selector matching physical posted paper menus */}
+          {/* 2-Window Selector: 午餐菜单 & 晚餐菜单 (breakfast removed) */}
           <div className="grid grid-cols-2 p-[3px] rounded-full bg-[var(--cf-surface-muted)] gap-1">
             {[
               {
                 key: "lunch" as const,
-                label: "午 / 晚餐单",
-                count: Math.max(
-                  slotStats?.lunch.count ?? 0,
-                  slotStats?.dinner.count ?? 0
-                ),
-                active: mealSlot === "lunch" || mealSlot === "dinner",
+                label: "午餐菜单",
+                count: slotStats?.lunch.count ?? 0,
+                active: mealSlot !== "dinner",
               },
               {
-                key: "breakfast" as const,
-                label: "早餐单",
-                count: slotStats?.breakfast.count ?? 0,
-                active: mealSlot === "breakfast",
+                key: "dinner" as const,
+                label: "晚餐菜单",
+                count: slotStats?.dinner.count ?? 0,
+                active: mealSlot === "dinner",
               },
             ].map((s) => (
               <button
@@ -325,6 +322,10 @@ export function UploadStudio({
               </button>
             ))}
           </div>
+
+          <p className="text-[10.5px] text-[var(--cf-ink-muted)] leading-relaxed px-0.5">
+            若照片同时包含午/晚餐，系统会自动一并解析，且不占用另一餐的 3 次名额；非菜单或日期不符的照片将自动忽略，不计次数与积分。
+          </p>
 
           {/* Pre-upload week confirmation toggle */}
           <label className="flex items-center gap-2 px-2.5 py-2 rounded-[10px] bg-[var(--cf-surface-subtle)] text-[11.5px] text-[var(--cf-ink-secondary)] cursor-pointer select-none">

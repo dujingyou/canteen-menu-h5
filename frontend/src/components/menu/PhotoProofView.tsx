@@ -8,7 +8,7 @@ import type {
   SubmissionSummaryDTO,
   WeekKey,
 } from "../../types";
-import { formatPriceYuan, formatRelativeTime } from "../../utils/format";
+import { formatRelativeTime } from "../../utils/format";
 import { getDayShortLabel } from "../../utils/week";
 import {
   IconClose,
@@ -420,7 +420,7 @@ export function PhotoProofView({
         </div>
         <div className="flex flex-wrap gap-1.5">
           {dayDishes.map((dish) => {
-            const price = formatPriceYuan(dish.priceYuan);
+            const price: string | null = null;
             return (
               <button
                 key={dish.id}

@@ -138,7 +138,7 @@ export const MEAL_SLOT_META: Record<MealSlot, MealSlotMeta> = {
   },
 };
 
-export const MEAL_SLOT_ORDER: MealSlot[] = ["breakfast", "lunch", "dinner"];
+export const MEAL_SLOT_ORDER: MealSlot[] = ["lunch", "dinner"];
 
 export interface SvgAvatarPresetMeta {
   id: string;

@@ -323,6 +323,19 @@ class CanteenService:
         ocr_engine = get_ocr_engine()
         parsed = parse_menu_image(img_bgr, meal_slot, ocr_engine)
 
+        # Anti-vandalism check: reject irrelevant / scenery / non-menu images before counting or scoring
+        import os as _os
+        min_dishes = int(_os.environ.get("MIN_DISHES_FOR_VALID_MENU", "3"))
+        if min_dishes > 0 and (
+            len(parsed.parsed_dishes) < min_dishes
+            or (clarity.grade == "blurry" and len(parsed.parsed_dishes) < min_dishes + 2)
+        ):
+            raise ServiceError(
+                "未识别到有效的食堂菜单内容（疑似非菜单照片或过于模糊），本次不计入上传次数与积分。",
+                status_code=422,
+                code="INVALID_MENU_IMAGE",
+            )
+
         # Reject photos whose OCR-detected date range clearly belongs to another week
         if parsed.date_range_text:
             import re as _re

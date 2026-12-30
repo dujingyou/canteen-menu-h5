@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { DishItemDTO, QuickEditDishRequest } from "../../types";
 import { DEFAULT_CATEGORIES, MEAL_SLOT_META } from "../../constants/gamification";
-import { formatPriceYuan, getReviewReasonLabel } from "../../utils/format";
+import { getReviewReasonLabel } from "../../utils/format";
 import { getDayShortLabel } from "../../utils/week";
 import {
   IconAlertTriangle,
@@ -61,7 +61,7 @@ export function DishActionSheet({
 
   if (!dish) return null;
 
-  const priceLabel = formatPriceYuan(dish.priceYuan);
+  const priceLabel: string | null = null;
   const mealMeta = MEAL_SLOT_META[dish.mealSlot];
 
   const handleConfirmOnly = async () => {

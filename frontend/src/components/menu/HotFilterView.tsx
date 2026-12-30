@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DayOfWeek, DishItemDTO, MealSlotMenuDTO } from "../../types";
-import { buildPlainTextMenu, formatPriceYuan } from "../../utils/format";
+import { buildPlainTextMenu } from "../../utils/format";
 import { getDayShortLabel } from "../../utils/week";
 import {
   IconAlertTriangle,
@@ -145,7 +145,7 @@ export function HotFilterView({
           ) : (
             topCravings.map((dish, idx) => {
               const pct = Math.max(8, Math.round((dish.cravingCount / maxCrave) * 100));
-              const price = formatPriceYuan(dish.priceYuan);
+              const price: string | null = null;
               return (
                 <div
                   key={dish.id}
@@ -316,7 +316,7 @@ export function HotFilterView({
             </div>
           ) : (
             filteredDishes.map((dish) => {
-              const price = formatPriceYuan(dish.priceYuan);
+              const price: string | null = null;
               return (
                 <button
                   key={dish.id}

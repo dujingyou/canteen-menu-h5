@@ -63,6 +63,7 @@ def test_health_and_demo_and_spa(client: TestClient):
 
 def test_full_contribution_lifecycle(client: TestClient, monkeypatch):
     monkeypatch.setenv("PUBLISH_THRESHOLD", "1")
+    monkeypatch.setenv("MIN_DISHES_FOR_VALID_MENU", "0")
     # 1. Create User A & update profile
     u_res = client.post("/api/users/me")
     assert u_res.status_code == 200

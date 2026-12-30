@@ -1,7 +1,7 @@
 import QRCode from "qrcode";
 import type { DayOfWeek, DishItemDTO, MealSlot, ThemeAccent } from "../types";
 import { MEAL_SLOT_META } from "../constants/gamification";
-import { formatPriceYuan, getClarityGradeMeta, groupDishesByCategory } from "./format";
+import { getClarityGradeMeta, groupDishesByCategory } from "./format";
 import { getDayShortLabel } from "./week";
 
 export interface PosterInput {
@@ -301,7 +301,7 @@ export function renderPosterToDataUrl(input: PosterInput): string | null {
             : "rgba(241, 245, 249, 0.78)";
         ctx.fill();
 
-        const priceText = formatPriceYuan(item.priceYuan);
+        const priceText: string | null = null;
         let rightReserved = 18;
         if (priceText) {
           ctx.font = `600 17px ${SYSTEM_FONT}`;

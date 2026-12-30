@@ -21,9 +21,9 @@ export function WeekdayStrip({
   onSelectDay,
 }: WeekdayStripProps) {
   return (
-    <div className="h-[30px] px-3 pb-1.5 bg-[var(--cf-surface)] flex items-center">
+    <div className="px-3 py-1.5 cf-glass-bar border-b border-[var(--cf-border)]">
       <div
-        className="w-full grid gap-1"
+        className="w-full grid p-[3px] rounded-full bg-[var(--cf-surface-muted)] gap-1"
         style={{
           gridTemplateColumns: `repeat(${Math.max(1, days.length)}, minmax(0, 1fr))`,
         }}
@@ -44,23 +44,18 @@ export function WeekdayStrip({
               data-testid={`weekday-${day.dayOfWeek}`}
               aria-pressed={isActive}
               onClick={() => onSelectDay(Math.min(5, Math.max(1, day.dayOfWeek)) as DayOfWeek)}
-              className="h-[24px] rounded-[6px] text-[10.5px] tabular-nums leading-none flex items-center justify-center cursor-pointer transition-colors whitespace-nowrap px-0.5"
+              className="h-[30px] rounded-full text-[11.5px] tabular-nums leading-none flex items-center justify-center cursor-pointer transition-colors whitespace-nowrap px-0.5"
               style={{
                 backgroundColor: isActive
+                  ? "var(--cf-surface)"
+                  : "transparent",
+                color: isActive
                   ? "var(--cf-brand)"
                   : day.isMakeup
-                    ? "var(--cf-amber-soft)"
-                    : "var(--cf-surface-muted)",
-                color: isActive
-                  ? "#FFFFFF"
-                  : day.isMakeup
                     ? "var(--cf-amber)"
-                    : "var(--cf-ink-secondary)",
-                fontWeight: isActive || isToday || day.isMakeup ? 600 : 500,
-                border:
-                  isToday && !isActive
-                    ? "1px solid var(--cf-brand-border)"
-                    : "1px solid transparent",
+                    : "var(--cf-ink-muted)",
+                fontWeight: isActive || isToday || day.isMakeup ? 700 : 500,
+                boxShadow: isActive ? "var(--cf-shadow-seg)" : "none",
               }}
             >
               {label}

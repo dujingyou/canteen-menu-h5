@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import type { DayOfWeek, DishItemDTO, IsoWeekday, MealSlotMenuDTO } from "../../types";
 import type { WorkdayInfo } from "../../utils/week";
-import { formatPriceYuan } from "../../utils/format";
 
 interface WeeklyMatrixViewProps {
   slotMenu: MealSlotMenuDTO;
@@ -151,7 +150,7 @@ export function WeeklyMatrixView({
                                 </span>
                               ) : (
                                 cellDishes.map((dish) => {
-                                  const price = formatPriceYuan(dish.priceYuan);
+                                  const price: string | null = null;
                                   return (
                                     <button
                                       key={dish.id}

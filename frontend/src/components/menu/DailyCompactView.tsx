@@ -1,6 +1,6 @@
 import type { DayOfWeek, DishItemDTO, MealSlotMenuDTO } from "../../types";
 import { MEAL_SLOT_META } from "../../constants/gamification";
-import { formatPriceYuan, groupDishesByCategory } from "../../utils/format";
+import { groupDishesByCategory } from "../../utils/format";
 import { getDayShortLabel } from "../../utils/week";
 import { IconAlertTriangle, IconCheckCircle, IconThumbUp } from "../icons";
 
@@ -32,7 +32,7 @@ export function DailyCompactView({
   const mealMeta = MEAL_SLOT_META[slotMenu.mealSlot];
 
   const renderDishTile = (dish: DishItemDTO, compactHeight = false) => {
-    const priceText = formatPriceYuan(dish.priceYuan);
+    const priceText: string | null = null;
     const isLongName = dish.name.length > 11;
 
     const tileBg = dish.needsReview
@@ -255,7 +255,7 @@ export function DailyCompactView({
                   </div>
                   {groupIndex === 0 && (
                     <span className="text-[10px] text-[var(--cf-ink-muted)] shrink-0">
-                      {mealMeta.pricingLabel}
+                      {mealMeta.shortLabel}
                     </span>
                   )}
                 </div>
