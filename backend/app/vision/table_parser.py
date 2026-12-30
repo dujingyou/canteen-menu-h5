@@ -31,6 +31,22 @@ _KNOWN_CATEGORIES = (
     "蔬果沙拉", "沙拉", "麻辣烫", "面点", "饮品", "小菜", "特色", "菜品",
 )
 
+# Fixed daily boilerplate items omitted from the online menu (always identical every day)
+_EXCLUDED_RECURRING_RE = re.compile(r"(蔬果沙拉|五菜的?沙拉|水果四种)")
+
+
+def is_excluded_recurring_dish(category: str | None, name: str | None) -> bool:
+    """Return True for fixed daily boilerplate items (salad / four fruits)."""
+    clean_name = re.sub(r"\s+", "", (name or "")).strip()
+    clean_cat = re.sub(r"\s+", "", (category or "")).strip()
+    if _EXCLUDED_RECURRING_RE.search(clean_name):
+        return True
+    if clean_cat in {"水果", "蔬果沙拉", "沙拉"} and clean_name in {
+        "水果", "蔬果沙拉", "沙拉", "水果四种", "五菜沙拉", "五菜的沙拉",
+    }:
+        return True
+    return False
+
 _DEFAULT_CATEGORY_BY_SLOT = {
     "breakfast": "面点",
     "lunch": "热菜",
@@ -306,7 +322,7 @@ def parse_menu_image(
 
         category = _category_for_y(b.y_center)
         clean_name, price_yuan = split_name_and_price(raw_name)
-        if not clean_name:
+        if not clean_name or is_excluded_recurring_dish(category, clean_name):
             continue
 
         is_glare = _is_box_glare(img_hsv, b, cfg.glare_hsv_v_p95_threshold)

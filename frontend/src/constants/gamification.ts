@@ -189,6 +189,4 @@ export const DEFAULT_CATEGORIES = [
   "铁板烧",
   "麻辣烫",
   "面点",
-  "水果",
-  "蔬果沙拉",
 ];

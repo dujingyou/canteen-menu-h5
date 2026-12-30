@@ -57,7 +57,7 @@ from app.vision.matcher import (
 )
 from app.vision.menu_diff import compute_dish_diff, non_destructive_merge, normalize_dish_name
 from app.vision.ocr_engine import get_ocr_engine
-from app.vision.table_parser import parse_menu_image
+from app.vision.table_parser import is_excluded_recurring_dish, parse_menu_image
 
 
 class ServiceError(Exception):
@@ -211,12 +211,20 @@ class CanteenService:
             for slot_name in MEAL_SLOTS:
                 slot_row = slots_db.get(slot_name)
                 canon_row = canonicals.get(slot_name)
-                dish_rows = DishRepository.list_active_by_slot(
-                    conn, ctx.week_key, slot_name, voter_key=voter_key
-                )
-                top_rows = DishRepository.list_top_cravings(
-                    conn, ctx.week_key, slot_name, ctx.effective_workday, limit=3, voter_key=voter_key
-                )
+                dish_rows = [
+                    d
+                    for d in DishRepository.list_active_by_slot(
+                        conn, ctx.week_key, slot_name, voter_key=voter_key
+                    )
+                    if not is_excluded_recurring_dish(d.get("category"), d.get("name"))
+                ]
+                top_rows = [
+                    d
+                    for d in DishRepository.list_top_cravings(
+                        conn, ctx.week_key, slot_name, ctx.effective_workday, limit=3, voter_key=voter_key
+                    )
+                    if not is_excluded_recurring_dish(d.get("category"), d.get("name"))
+                ]
                 glare_pending = sum(1 for d in dish_rows if d.get("needs_review"))
                 slot_dtos[slot_name] = MenuSlotDTO(
                     meal_slot=slot_name,  # type: ignore[arg-type]
@@ -491,6 +499,8 @@ class CanteenService:
                     _maybe_unlock_badge(conn, user_id, "hd_hunter", new_badges)
 
                 for idx, d_in in enumerate(payload.dishes):
+                    if is_excluded_recurring_dish(d_in.category, d_in.name):
+                        continue
                     DishRepository.create_dish(
                         conn,
                         week_key=week_key,
