@@ -21,6 +21,7 @@ export interface PosterInput {
   isDemo: boolean;
   accent: ThemeAccent;
   shareUrl?: string;
+  qrLabel?: string;
 }
 
 export interface PosterLayoutResult {
@@ -372,26 +373,29 @@ export function renderPosterToDataUrl(input: PosterInput): string | null {
   ctx.font = `600 17px ${SYSTEM_FONT}`;
   ctx.fillText("长按识别二维码 · 查看本周餐单", textX, footerY + 110);
 
-  // Right crisp rounded QR card (no hard box borders)
+  // Right crisp rounded QR card with clear label (今日菜单 / 每周菜单)
   if (shareUrl) {
     try {
       const qr = QRCode.create(shareUrl, { errorCorrectionLevel: "M" });
       const moduleCount = qr.modules.size;
-      const qrBoxSize = 110;
+      const qrBoxW = 114;
+      const qrLabelText = input.qrLabel || "今日菜单";
+      const qrLabelH = 22;
+      const qrBoxH = 114 + qrLabelH;
       const qrPad = 9;
-      const qrBoxX = footerPadX + footerW - 16 - qrBoxSize;
-      const qrBoxY = footerY + (footerH - qrBoxSize) / 2;
+      const qrBoxX = footerPadX + footerW - 14 - qrBoxW;
+      const qrBoxY = footerY + (footerH - qrBoxH) / 2;
 
       ctx.save();
       ctx.shadowColor = "rgba(15, 41, 66, 0.08)";
       ctx.shadowBlur = 16;
       ctx.shadowOffsetY = 6;
-      drawRoundedRect(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 18);
+      drawRoundedRect(ctx, qrBoxX, qrBoxY, qrBoxW, qrBoxH, 16);
       ctx.fillStyle = "#FFFFFF";
       ctx.fill();
       ctx.restore();
 
-      const drawSize = qrBoxSize - qrPad * 2;
+      const drawSize = qrBoxW - qrPad * 2;
       const cellSize = drawSize / moduleCount;
       ctx.fillStyle = "#0F2942";
       for (let r = 0; r < moduleCount; r += 1) {
@@ -406,6 +410,13 @@ export function renderPosterToDataUrl(input: PosterInput): string | null {
           }
         }
       }
+
+      // Label directly beneath QR code
+      ctx.fillStyle = brand;
+      ctx.font = `700 13px ${SYSTEM_FONT}`;
+      ctx.textAlign = "center";
+      ctx.fillText(qrLabelText, qrBoxX + qrBoxW / 2, qrBoxY + qrBoxW + 13);
+      ctx.textAlign = "left";
     } catch {
       // Fallback silently if QR encoding ever fails
     }

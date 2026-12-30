@@ -323,6 +323,38 @@ class CanteenService:
         ocr_engine = get_ocr_engine()
         parsed = parse_menu_image(img_bgr, meal_slot, ocr_engine)
 
+        # Reject photos whose OCR-detected date range clearly belongs to another week
+        if parsed.date_range_text:
+            import re as _re
+            from datetime import date as _date, timedelta as _td
+
+            md_matches = _re.findall(r"(\d{1,2})\s*月\s*(\d{1,2})\s*日?", parsed.date_range_text)
+            if md_matches:
+                try:
+                    w_start = _date.fromisoformat(ctx.week_start_date)
+                    w_end = _date.fromisoformat(ctx.week_end_date)
+                    valid_any = False
+                    for m_str, d_str in md_matches[:2]:
+                        mm, dd = int(m_str), int(d_str)
+                        if 1 <= mm <= 12 and 1 <= dd <= 31:
+                            for yr in (w_start.year, w_end.year):
+                                try:
+                                    cand = _date(yr, mm, dd)
+                                    if (w_start - _td(days=2)) <= cand <= (w_end + _td(days=2)):
+                                        valid_any = True
+                                except ValueError:
+                                    pass
+                    if not valid_any:
+                        raise ServiceError(
+                            f"识别到图片日期为「{parsed.date_range_text}」，与当前所选周期「{ctx.label}」不符，已拦截以防误传历史菜单。请先切换顶部周次后再上传。",
+                            status_code=422,
+                            code="DATE_MISMATCH",
+                        )
+                except ServiceError:
+                    raise
+                except Exception:
+                    pass
+
         # Check near-duplicate via dHash, visual similarity & dish-level diff against canonical
         duplicate_warning: DuplicateWarningDTO | None = None
         is_near_dup = False

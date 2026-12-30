@@ -79,18 +79,29 @@ export function ShareSiteModal({ open, onClose, onToast }: ShareSiteModalProps) 
         <div className="px-5 py-3">
           <div className="rounded-[20px] bg-white p-3 shadow-[0_10px_28px_-8px_rgba(15,41,66,0.14)] inline-block w-full">
             {qrDataUrl ? (
-              <img
-                src={qrDataUrl}
-                alt="网站二维码"
-                draggable={false}
-                style={{
-                  WebkitTouchCallout: "default",
-                  userSelect: "auto",
-                  WebkitUserSelect: "auto",
-                  pointerEvents: "auto",
-                }}
-                className="w-full h-auto block rounded-[12px]"
-              />
+              <div className="space-y-2">
+                <img
+                  src={qrDataUrl}
+                  alt="食堂餐单网页二维码"
+                  draggable={false}
+                  style={{
+                    WebkitTouchCallout: "default",
+                    userSelect: "auto",
+                    WebkitUserSelect: "auto",
+                    pointerEvents: "auto",
+                  }}
+                  className="w-full h-auto block rounded-[12px]"
+                />
+                <div
+                  className="inline-flex items-center justify-center px-3 py-1 rounded-full text-[11.5px] font-bold tracking-wide"
+                  style={{
+                    backgroundColor: "var(--cf-brand-soft)",
+                    color: "var(--cf-brand)",
+                  }}
+                >
+                  食堂餐单网页
+                </div>
+              </div>
             ) : (
               <div className="aspect-square flex items-center justify-center text-[12px] text-[var(--cf-ink-muted)]">
                 正在生成二维码…

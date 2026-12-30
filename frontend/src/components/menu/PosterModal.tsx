@@ -19,6 +19,7 @@ interface PosterModalProps {
   slotMenu: MealSlotMenuDTO;
   isDemo: boolean;
   accent: ThemeAccent;
+  mode?: "daily" | "weekly";
   onClose: () => void;
 }
 
@@ -31,6 +32,7 @@ export function PosterModal({
   slotMenu,
   isDemo,
   accent,
+  mode = "daily",
   onClose,
 }: PosterModalProps) {
   const [dataUrl, setDataUrl] = useState<string | null>(null);
@@ -39,19 +41,23 @@ export function PosterModal({
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    const dayDishes: DishItemDTO[] = slotMenu.dishes.filter(
-      (d) => d.dayOfWeek === dayOfWeek
-    );
+    const dayDishes: DishItemDTO[] =
+      mode === "weekly"
+        ? slotMenu.dishes
+        : slotMenu.dishes.filter((d) => d.dayOfWeek === dayOfWeek);
     const confirmTotal = dayDishes.reduce((acc, d) => acc + d.confirmCount, 0);
+    const qrLabel = mode === "weekly" ? "每周菜单" : "今日菜单";
     const shareUrl =
       typeof window !== "undefined"
-        ? `${window.location.origin}/?week=${encodeURIComponent(weekKey)}&day=${dayOfWeek}&meal=${slotMenu.mealSlot}`
+        ? mode === "weekly"
+          ? `${window.location.origin}/?week=${encodeURIComponent(weekKey)}&view=overview`
+          : `${window.location.origin}/?week=${encodeURIComponent(weekKey)}&day=${dayOfWeek}&meal=${slotMenu.mealSlot}`
         : undefined;
 
     const renderWithContributors = (names: string[], count: number) => {
       if (cancelled) return;
       const generated = renderPosterToDataUrl({
-        sheetTitle: slotMenu.sheetTitle,
+        sheetTitle: mode === "weekly" ? `${weekLabel} 每周菜单汇总` : slotMenu.sheetTitle,
         weekKey,
         weekLabel,
         dayOfWeek,
@@ -67,6 +73,7 @@ export function PosterModal({
         isDemo,
         accent,
         shareUrl,
+        qrLabel,
       });
       if (generated) {
         setDataUrl(generated);
@@ -104,18 +111,21 @@ export function PosterModal({
     return () => {
       cancelled = true;
     };
-  }, [open, weekKey, weekLabel, dayOfWeek, dateStr, slotMenu, isDemo, accent]);
+  }, [open, weekKey, weekLabel, dayOfWeek, dateStr, slotMenu, isDemo, accent, mode]);
 
   if (!open) return null;
 
-  const downloadFilename = `canteen-${weekKey}-${slotMenu.mealSlot}-day${dayOfWeek}.png`;
+  const downloadFilename =
+    mode === "weekly"
+      ? `canteen-${weekKey}-weekly.png`
+      : `canteen-${weekKey}-${slotMenu.mealSlot}-day${dayOfWeek}.png`;
 
   return (
     <div
       data-testid="poster-modal"
       role="dialog"
       aria-modal="true"
-      aria-label="今日餐单金融风日签海报"
+      aria-label={mode === "weekly" ? "分享每周菜单" : "分享今日菜单"}
       onClick={onClose}
       className="cf-glass-scrim fixed inset-0 z-50 flex items-center justify-center p-4"
     >
@@ -126,7 +136,7 @@ export function PosterModal({
         <div className="px-5 pt-4 pb-3 flex items-center justify-between">
           <div>
             <h3 className="text-[15px] font-bold text-[var(--cf-ink)] tracking-tight">
-              分享今日餐单
+              {mode === "weekly" ? "分享每周菜单" : "分享今日菜单"}
             </h3>
             <p className="text-[11px] text-[var(--cf-ink-muted)] mt-0.5">
               长按图片保存或转发，扫码直达本期菜单

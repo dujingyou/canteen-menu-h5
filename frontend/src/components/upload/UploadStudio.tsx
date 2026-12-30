@@ -19,8 +19,8 @@ import { CurtainCompare } from "./CurtainCompare";
 import { ProofreadGrid } from "./ProofreadGrid";
 import { CROP_PRESETS, RegionCropper } from "./RegionCropper";
 import { RewardModal } from "./RewardModal";
+import { compressMenuImage } from "../../utils/imageCompress";
 
-const MAX_MENU_BYTES = 15 * 1024 * 1024;
 const MAX_SUBMISSIONS_PER_SLOT = 5;
 const ALLOWED_EXT_RE = /\.(jpe?g|png|webp)$/i;
 const ALLOWED_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -69,6 +69,7 @@ export function UploadStudio({
   );
   const [reward, setReward] = useState<ConfirmSubmissionResponse | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [dateConfirmed, setDateConfirmed] = useState(true);
   const [duplicateConflict, setDuplicateConflict] = useState<{
     message: string;
     existingSubmissionId?: string;
@@ -115,7 +116,7 @@ export function UploadStudio({
     currentSlotStat.clarityScore != null && currentSlotStat.clarityScore >= 80;
   const stepIndex = reward || analysis ? 3 : analyzing ? 2 : 1;
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0];
     if (!selected) return;
     setErrorMsg(null);
@@ -129,20 +130,22 @@ export function UploadStudio({
       setErrorMsg("不支持的图片格式，请上传 JPG / PNG / WebP 照片");
       return;
     }
-    if (selected.size > MAX_MENU_BYTES) {
-      setErrorMsg("图片超过 15MB 限制，请压缩或裁剪后再试");
-      return;
-    }
 
+    // Auto-compress oversized photos (e.g. 20MB+) to ~1MB crisp JPEG without erroring
+    const processed = await compressMenuImage(selected);
     if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setFile(selected);
-    setPreviewUrl(URL.createObjectURL(selected));
+    setFile(processed);
+    setPreviewUrl(URL.createObjectURL(processed));
     setCropBox(CROP_PRESETS.full);
   };
 
   const handleAnalyze = async () => {
     if (!file) {
       setErrorMsg("请先选择一张菜单照片");
+      return;
+    }
+    if (!dateConfirmed) {
+      setErrorMsg(`请先确认所拍菜单属于周期「${parsedWeek.label}」`);
       return;
     }
     setAnalyzing(true);
@@ -188,7 +191,11 @@ export function UploadStudio({
           existingSubmissionId: err.existingSubmissionId,
         });
       } else {
-        setErrorMsg(err instanceof Error ? err.message : "图片识别失败，请重试");
+        const msg = err instanceof Error ? err.message : "图片识别失败，请重试";
+        setErrorMsg(msg);
+        if (err instanceof ApiClientError && err.status === 422) {
+          onToast("图片日期与当前周次不符，已拦截");
+        }
       }
     } finally {
       setAnalyzing(false);
@@ -275,9 +282,67 @@ export function UploadStudio({
                   : "var(--cf-brand)",
               }}
             >
-              已校对 {Math.min(currentSlotStat.count, MAX_SUBMISSIONS_PER_SLOT)}/{MAX_SUBMISSIONS_PER_SLOT} 份
+              已传 {Math.min(currentSlotStat.count, MAX_SUBMISSIONS_PER_SLOT)}/{MAX_SUBMISSIONS_PER_SLOT} 份
             </span>
           </div>
+
+          {/* 2-Sheet Selector matching physical posted paper menus */}
+          <div className="grid grid-cols-2 p-[3px] rounded-full bg-[var(--cf-surface-muted)] gap-1">
+            {[
+              {
+                key: "lunch" as const,
+                label: "午 / 晚餐单",
+                count: Math.max(
+                  slotStats?.lunch.count ?? 0,
+                  slotStats?.dinner.count ?? 0
+                ),
+                active: mealSlot === "lunch" || mealSlot === "dinner",
+              },
+              {
+                key: "breakfast" as const,
+                label: "早餐单",
+                count: slotStats?.breakfast.count ?? 0,
+                active: mealSlot === "breakfast",
+              },
+            ].map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                data-testid={`sheet-select-${s.key}`}
+                onClick={() => setMealSlot(s.key)}
+                className="h-[32px] rounded-full text-[12px] flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: s.active ? "var(--cf-surface)" : "transparent",
+                  color: s.active ? "var(--cf-brand)" : "var(--cf-ink-muted)",
+                  fontWeight: s.active ? 700 : 500,
+                  boxShadow: s.active ? "var(--cf-shadow-seg)" : "none",
+                }}
+              >
+                <span>{s.label}</span>
+                <span className="text-[10.5px] tabular-nums opacity-75">
+                  ({Math.min(s.count, MAX_SUBMISSIONS_PER_SLOT)}/3)
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {/* Pre-upload week confirmation toggle */}
+          <label className="flex items-center gap-2 px-2.5 py-2 rounded-[10px] bg-[var(--cf-surface-subtle)] text-[11.5px] text-[var(--cf-ink-secondary)] cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={dateConfirmed}
+              onChange={(e) => {
+                setDateConfirmed(e.target.checked);
+                if (e.target.checked && errorMsg?.includes("周期")) {
+                  setErrorMsg(null);
+                }
+              }}
+              className="accent-[var(--cf-brand)]"
+            />
+            <span>
+              确认所拍照片为 <strong className="text-[var(--cf-ink)] tabular-nums">{parsedWeek.label}</strong> 的当周菜单（防误传上周）
+            </span>
+          </label>
 
           {/* Converged State: 5 uploads completed */}
           {isSlotConverged ? (

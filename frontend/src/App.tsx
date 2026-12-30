@@ -15,6 +15,7 @@ import { Toast } from "./components/layout/Toast";
 import { TopBar } from "./components/layout/TopBar";
 import { WeekdayStrip } from "./components/layout/WeekdayStrip";
 import { MEAL_SLOT_META } from "./constants/gamification";
+import { filterWorkdays } from "./constants/holidays2027";
 import { DailyCompactView } from "./components/menu/DailyCompactView";
 import { DishActionSheet } from "./components/menu/DishActionSheet";
 import { EmptySofaState } from "./components/menu/EmptySofaState";
@@ -137,7 +138,7 @@ export default function App() {
       <TopBar
         weekLabel={weekLabel}
         selectedMeal={selectedMeal}
-        showMealBar={showMenuChrome && styleIndex === 0}
+        showMealBar={showMenuChrome}
         breakfastEmpty={breakfastEmpty}
         canGoPrev={weekMenu?.canGoPrev ?? true}
         canGoNext={weekMenu?.canGoNext ?? false}
@@ -172,7 +173,7 @@ export default function App() {
         <>
           {styleIndex === 0 ? (
             <WeekdayStrip
-              days={parsedWeek.days}
+              days={filterWorkdays(parsedWeek.days)}
               selectedDay={selectedDay}
               isCurrentWeek={Boolean(weekMenu?.isCurrentWeek)}
               todayDayOfWeek={weekMenu?.todayDayOfWeek ?? 1}
@@ -387,7 +388,7 @@ export default function App() {
                 <WeeklyMatrixView
                   key="matrix"
                   slotMenu={activeSlot}
-                  days={parsedWeek.days}
+                  days={filterWorkdays(parsedWeek.days)}
                   weekLabel={weekLabel}
                   selectedDay={selectedDay}
                   isCurrentWeek={Boolean(weekMenu?.isCurrentWeek)}
@@ -424,6 +425,41 @@ export default function App() {
             />
           )}
         </div>
+      )}
+
+      {/* Context-aware bottom-right floating Share button (分享今日 / 分享本周) */}
+      {showMenuChrome && hasVisibleMenu && (
+        <button
+          type="button"
+          data-testid="floating-share-btn"
+          onClick={() => {
+            trackEvent("poster_open", {
+              mode: styleIndex === 0 ? "daily" : "weekly",
+              meal: selectedMeal,
+              day: selectedDay,
+            });
+            setPosterOpen(true);
+          }}
+          className="cf-spring-press fixed right-4 bottom-[72px] z-20 h-[38px] px-3.5 rounded-full text-[12px] font-semibold text-white inline-flex items-center gap-1.5 shadow-[0_8px_22px_-4px_rgba(29,78,216,0.45)] cursor-pointer"
+          style={{ backgroundColor: "var(--cf-brand)" }}
+        >
+          <svg
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+            <polyline points="16 6 12 2 8 6" />
+            <line x1="12" y1="2" x2="12" y2="15" />
+          </svg>
+          <span>{styleIndex === 0 ? "分享今日" : "分享本周"}</span>
+        </button>
       )}
 
       {/* TAB 2: UPLOAD STUDIO (kept mounted so background OCR persists across tab switches) */}
@@ -508,6 +544,7 @@ export default function App() {
           slotMenu={activeSlot}
           isDemo={isDemo}
           accent={accent}
+          mode={styleIndex === 0 ? "daily" : "weekly"}
           onClose={() => setPosterOpen(false)}
         />
       )}
