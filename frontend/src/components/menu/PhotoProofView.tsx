@@ -325,6 +325,15 @@ export function PhotoProofView({
                     重试加载
                   </button>
                 </div>
+              ) : !(canonical.croppedUrl || canonical.originalUrl) ? (
+                <div className="text-center px-6 py-8 space-y-1.5">
+                  <div className="text-[12.5px] font-semibold text-[var(--cf-ink-secondary)]">
+                    示例演示模式暂不含实拍原图
+                  </div>
+                  <div className="text-[11px] text-[var(--cf-ink-muted)]">
+                    上传本周真实菜单照片后，可在此双指放大核对原图
+                  </div>
+                </div>
               ) : (
                 <img
                   src={canonical.croppedUrl || canonical.originalUrl}
